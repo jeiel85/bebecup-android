@@ -47,6 +47,7 @@ import com.bebecup.app.ui.kit.PhotoPrint
 import com.bebecup.app.ui.kit.QuiltButton
 import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.QuiltPage
+import com.bebecup.app.ui.kit.QuiltText
 import com.bebecup.app.ui.kit.WoodButton
 import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.crooked
@@ -119,7 +120,7 @@ private fun PrintItem(photo: BabyPhoto, age: BabyAge?, onSize: (String) -> Unit,
         PhotoPrint(photo.uriString, Modifier.width(128.dp * big), crooked(photo.id), shape, border = 6.dp, lift = 4.dp, onShape = { lying = it > 1.05f })
     }
     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-        if (age != null) Text(age.longLabel, Modifier.testTag("print_item_age"), style = onQuilt(MaterialTheme.typography.titleMedium), color = MaterialTheme.colorScheme.onBackground)
+        if (age != null) QuiltText(age.longLabel, Modifier.testTag("print_item_age"), MaterialTheme.typography.titleMedium)
         FlowRow(Modifier.widthIn(max = 300.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (LocalConfiguration.current.screenWidthDp < 430) 2 else 4) { PRINT_SIZES.forEach { (size, _) -> ClothTag(size, size == photo.printSize, { onSize(size) }) } }
         Row(verticalAlignment = Alignment.CenterVertically) {
             WoodButton(Minus, "한 장 줄이기", { onQuantity(photo.printQuantity - 1) }, side = 40.dp, enabled = photo.printQuantity > 1)

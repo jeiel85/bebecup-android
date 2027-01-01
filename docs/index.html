@@ -26,6 +26,8 @@
   .sun { position: fixed; inset: -6vmax; z-index: -1; pointer-events: none; background: url(assets/sun.webp) 50% 20% / cover; mix-blend-mode: soft-light; opacity: .85; animation: sway 14s ease-in-out infinite alternate; }
   .wash { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(90vmax 70vmax at 12% -6%, rgba(255, 246, 196, .55), transparent 70%), linear-gradient(120deg, transparent 55%, rgba(74, 104, 116, .26)); }
   @media (prefers-color-scheme: dark) { .sun { display: none; } .wash { background: radial-gradient(80vmax 64vmax at 24% -8%, rgba(255, 186, 104, .42), transparent 72%); } }
+  /* 밤에는 수유등이 비치는 자리의 글 둘레를 글 모양대로 더 넓게 어둡게 한다. */
+  @media (prefers-color-scheme: dark) { body { --glow: rgba(20, 17, 15, .85); text-shadow: 0 0 24px var(--glow), 0 0 16px var(--glow), 0 0 10px var(--glow), 0 0 6px var(--glow), 0 0 3px var(--glow); } header b, .say { text-shadow: 0 0 28px var(--glow), 0 0 20px var(--glow), 0 0 14px var(--glow), 0 0 12px var(--glow), 0 0 10px var(--glow), 0 0 8px var(--glow), 0 0 6px var(--glow), 0 0 4px var(--glow); } }
   @keyframes sway { from { transform: translate(-1.2%, -.6%) rotate(-.6deg); } to { transform: translate(1.2%, .8%) rotate(.7deg); } }
   a { color: inherit; } a:focus-visible, button:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
   h1, h2, h3 { font-weight: 800; letter-spacing: -.03em; line-height: 1.25; margin: 0; } p { margin: 0; }

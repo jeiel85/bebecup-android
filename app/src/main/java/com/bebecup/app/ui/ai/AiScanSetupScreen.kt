@@ -34,6 +34,7 @@ import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.Prop
 import com.bebecup.app.ui.kit.QuiltColumn
 import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.QuiltText
 import com.bebecup.app.ui.kit.ToggleRow
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
@@ -49,7 +50,7 @@ fun AiScanSetupScreen(viewModel: BabyCupViewModel) {
 
     QuiltColumn("ai_scan_setup_view", "베스트 골라보기", { viewModel.navigateBack() }, bottom = { FeltButton("베베컵에게 맡기기", ::launchScan, Modifier.fillMaxWidth().testTag("start_ai_curation_btn"), enabled = !viewModel.aiIsScanning) }, spacing = 20.dp) {
         Row(Modifier.measured(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Text("흔들리거나 눈 감은 사진은 빼고 후보를 추려 드려요. 마지막에 고르는 사람은 부모예요.", Modifier.weight(1f), style = onQuilt(MaterialTheme.typography.bodyLarge), color = MaterialTheme.colorScheme.onBackground)
+            QuiltText("흔들리거나 눈 감은 사진은 빼고 후보를 추려 드려요. 마지막에 고르는 사람은 부모예요.", Modifier.weight(1f), MaterialTheme.typography.bodyLarge)
             Prop(R.drawable.prop_camera, Modifier.size(138.dp, 124.dp), 7f)
         }
         Column(Modifier.measured(), Arrangement.spacedBy(8.dp)) {

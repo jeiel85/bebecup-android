@@ -52,6 +52,7 @@ import com.bebecup.app.ui.kit.PhotoPrint
 import com.bebecup.app.ui.kit.Prop
 import com.bebecup.app.ui.kit.QuiltButton
 import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.QuiltText
 import com.bebecup.app.ui.kit.SmallLabel
 import com.bebecup.app.ui.kit.WoodButton
 import com.bebecup.app.ui.kit.coralInk
@@ -59,7 +60,6 @@ import com.bebecup.app.ui.kit.crooked
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
-import com.bebecup.app.ui.kit.sunlit
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 import com.bebecup.app.update.UpdateChannel
@@ -125,7 +125,7 @@ private fun hero(photos: List<String>, area: Area): List<Thing> {
 @Composable
 private fun HomeTitle(ages: String?, onSettings: () -> Unit) = Row(Modifier.measured(), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
-        Text("베베컵", Modifier.sunlit(), style = onQuilt(MaterialTheme.typography.headlineLarge), color = coralInk)
+        QuiltText("베베컵", style = MaterialTheme.typography.headlineLarge, color = coralInk)
         QuiltNote(ages ?: "쌓인 아기 사진에서 베스트만 골라요", Modifier.testTag("home_subtitle"), style = MaterialTheme.typography.titleSmall)
     }
     WoodButton(Icons.Default.Settings, "설정", onSettings, Modifier.testTag("goto_settings_button"))

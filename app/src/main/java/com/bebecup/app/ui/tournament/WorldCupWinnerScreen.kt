@@ -33,10 +33,10 @@ import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.QuiltButton
 import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.QuiltText
 import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
-import com.bebecup.app.ui.kit.sunlit
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 
@@ -55,9 +55,9 @@ fun WorldCupWinnerCelebrationView(viewModel: BabyCupViewModel, winner: BabyPhoto
     }) {
         Column(Modifier.fillMaxSize().testTag("world_cup_winner_view").follows(table).verticalScroll(rememberScrollState()).padding(pagePadding(top = 4.dp)), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             SceneSpace(table, Modifier.fillMaxWidth().height((config.screenHeightDp * 0.56f).coerceIn(220f, 760f).dp).semantics { contentDescription = if (winner.uriString in table.pictures.lost) "열 수 없는 사진" else "아기 사진" })
-            Text(
+            QuiltText(
                 monthKey?.let { "${viewModel.monthLabel(it)}의 ${childName?.let { name -> "$name " }.orEmpty()}사진!" } ?: "${bracketSize}강 우승!",
-                Modifier.padding(top = 18.dp).testTag("winner_title").sunlit(), style = onQuilt(MaterialTheme.typography.displaySmall), color = coralInk, textAlign = TextAlign.Center,
+                Modifier.padding(top = 18.dp).testTag("winner_title"), style = MaterialTheme.typography.displaySmall, color = coralInk, textAlign = TextAlign.Center,
             )
             viewModel.ageOf(winner)?.let { age -> Text("${age.longLabel} 때 사진", Modifier.testTag("winner_age"), style = onQuilt(MaterialTheme.typography.titleMedium), color = MaterialTheme.colorScheme.onBackground) }
             viewModel.aiMatchForWinner(winner.id)?.let { same -> QuiltNote(if (same) "베베컵이 첫째로 추천한 사진이에요" else "베베컵이 첫째로 추천한 사진은 다른 사진이었어요", textAlign = TextAlign.Center) }

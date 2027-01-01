@@ -23,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,12 +35,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,13 +61,34 @@ val quiltInk: Color @Composable get() = if (LocalNight.current) CreamSoft else I
 /** 산호색 글자. 낮의 펠트 산호는 글자로 쓰기에 옅어 더 짙은 것을 쓴다. */
 val coralInk: Color @Composable get() = if (LocalNight.current) CoralLamp else CoralInk
 
-/** 낮의 이불에서 글 뒤에 볕을 한 겹 깐다. 누빔의 그늘에 걸린 글도 읽힌다. [spread]는 글 밖으로 나가는 너비로, 이웃한 줄을 덮지 않을 만큼만 둔다. */
-@Composable
-fun Modifier.sunlit(strength: Float = 0.55f, spread: Dp = 4.dp): Modifier = if (LocalNight.current) this else drawBehind { val s = spread.toPx(); with(SoftShadow) { soft(Rect(-s, 4.dp.toPx() - s, size.width + s, size.height + s - 4.dp.toPx()), s, Offset.Zero, Color(0xFFF4F8EA), strength) } }
-
 /** 이불에 바로 얹는 글자. 누빈 결 위에서도 또렷하도록 옅은 빛을 두른다. */
 @Composable
 fun onQuilt(style: TextStyle): TextStyle = if (LocalNight.current) style.copy(shadow = Shadow(Color(0xCC1A1413), Offset(0f, 1f), 10f)) else style.copy(shadow = Shadow(Color(0xB3F4F8EA), Offset(0f, 0f), 12f))
+
+/** 이불에 바로 적는 글. 밑에 가장자리를 푼 층을 깔아, 낮에는 누빔의 그늘에서도 밤에는 수유등 바로 아래에서도 읽힌다. [spread]는 층이 글 밖으로 나가는 너비로, 이웃한 줄을 덮지 않을 만큼만 둔다. */
+@Composable
+fun QuiltText(text: String, modifier: Modifier = Modifier, style: TextStyle, color: Color = MaterialTheme.colorScheme.onBackground, textAlign: TextAlign? = null, minLines: Int = 1, strength: Float = 0.55f, spread: Dp = 4.dp) {
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }; val night = LocalNight.current
+    Text(text, modifier.drawBehind { laid?.let { if (night) dusk(it, strength * 0.9f, spread) else sunlight(it, strength, spread) } }, style = onQuilt(style), color = color, textAlign = textAlign, minLines = minLines, onTextLayout = { laid = it })
+}
+
+/** 줄마다 그 줄의 너비만큼만 깐다. 칸 너비로 깔면 짧은 줄 끝에서 띠처럼 보인다. */
+private fun DrawScope.layer(laid: TextLayoutResult, color: Color, strength: Float, blur: Float, over: Float) {
+    for (i in 0 until laid.lineCount) {
+        val left = laid.getLineLeft(i); val right = laid.getLineRight(i); if (right <= left) continue
+        val top = laid.getLineTop(i) - if (i == 0) over else 0f; val bottom = laid.getLineBottom(i) + if (i == laid.lineCount - 1) over else 0f
+        with(SoftShadow) { soft(Rect(left - blur, top, right + blur, bottom), blur, Offset.Zero, color, strength) }
+    }
+}
+
+private fun DrawScope.sunlight(laid: TextLayoutResult, strength: Float, spread: Dp) = layer(laid, Color(0xFFF4F8EA), strength, spread.toPx(), (spread - 4.dp).toPx())
+
+/** 어두운 네모로 보이지 않도록, 옅은 층 위에 글 모양대로 번지는 어둠을 겹친다. 큰 글은 층만으로 넉넉하고, 번지면 바로 아랫줄을 덮는다. */
+private fun DrawScope.dusk(laid: TextLayoutResult, strength: Float, spread: Dp) {
+    val color = Color(0xFF1A1413); val large = laid.layoutInput.style.fontSize.value >= 24f; layer(laid, color, strength, (spread + 1.dp).toPx(), if (large) 0f else spread.toPx())
+    if (!large) for (reach in NIGHT_REACH) drawText(laid, color, alpha = 0.8f, shadow = Shadow(color.copy(alpha = 0.8f), Offset.Zero, reach.toPx()))
+}
+private val NIGHT_REACH = listOf(8.dp, 4.dp)
 
 /** 주된 단추: 펠트 조각에 실땀을 둘렀다. */
 @Composable
@@ -96,18 +122,18 @@ fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /** 이불에 바로 놓이는 글자 단추 */
 @Composable
-fun QuiltButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground, style: TextStyle = MaterialTheme.typography.labelMedium) = WordButton(text, onClick, Modifier.zIndex(-1f).then(modifier), color, onQuilt(style), true, Modifier.sunlit(0.65f, 8.dp))
+fun QuiltButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground, style: TextStyle = MaterialTheme.typography.labelMedium) = WordButton(text, onClick, Modifier.zIndex(-1f).then(modifier), color, style, true, quilt = true)
 
 @Composable
-private fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier, color: Color, style: TextStyle, enabled: Boolean, words: Modifier = Modifier) {
+private fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier, color: Color, style: TextStyle, enabled: Boolean, quilt: Boolean = false) {
     val touch = remember { MutableInteractionSource() }; val pressed by touch.collectIsPressedAsState()
-    Box(modifier.defaultMinSize(48.dp, 48.dp).alpha(if (pressed || !enabled) 0.5f else 1f).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), Alignment.Center) { Text(text, words, color = color, style = style, textAlign = TextAlign.Center) }
+    Box(modifier.defaultMinSize(48.dp, 48.dp).alpha(if (pressed || !enabled) 0.5f else 1f).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), Alignment.Center) { if (quilt) QuiltText(text, style = style, color = color, textAlign = TextAlign.Center, strength = 0.65f, spread = 8.dp) else Text(text, color = color, style = style, textAlign = TextAlign.Center) }
 }
 
-/** 이불에 바로 적는 작은 글. 뒤에 깐 볕이 곁의 제목이나 사진을 덮지 않도록 그것들보다 먼저 그린다. */
+/** 이불에 바로 적는 작은 글. 밑에 깐 층이 곁의 제목이나 사진을 덮지 않도록 그것들보다 먼저 그린다. */
 @Composable
 fun QuiltNote(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodySmall, textAlign: TextAlign? = null, minLines: Int = 1) =
-    Text(text, Modifier.zIndex(-1f).then(modifier).sunlit(), style = onQuilt(style), color = quiltInk, textAlign = textAlign, minLines = minLines)
+    QuiltText(text, Modifier.zIndex(-1f).then(modifier), style, quiltInk, textAlign, minLines)
 
 /** 나무 단추: 뒤로 가기, 닫기, 설정 같은 그림 단추 */
 @Composable

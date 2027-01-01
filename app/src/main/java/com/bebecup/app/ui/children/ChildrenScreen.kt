@@ -83,8 +83,7 @@ private fun ChildRow(viewModel: BabyCupViewModel, child: ChildEntity, photoCount
         Hoop(92.dp) { val shown = face; if (shown != null) FaceCrop(shown.uriString, shown.face, 77.dp) else InitialAvatar(child.name, 77.dp) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(child.name, style = onQuilt(MaterialTheme.typography.headlineSmall), color = MaterialTheme.colorScheme.onBackground)
-            if (birth != null) QuiltNote("${birth.year}년 ${birth.month}월 ${birth.day}일생")
-            QuiltNote("보관한 사진 ${photoCount}장")
+            QuiltNote(listOfNotNull(birth?.let { "${it.year}년 ${it.month}월 ${it.day}일생" }, "보관한 사진 ${photoCount}장").joinToString("\n"))
         }
         WoodButton(Icons.Default.Edit, "${child.name} 정보 고치기", onEdit, Modifier.testTag("child_edit_${child.id}"))
     }

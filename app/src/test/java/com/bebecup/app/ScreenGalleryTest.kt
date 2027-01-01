@@ -73,11 +73,11 @@ class ScreenGalleryTest {
         repeat(6) { Thread.sleep(120); compose.mainClock.advanceTimeBy(400); compose.waitForIdle() }
         // 크게 보기는 따로 된 창이라 화면 전체를 찍는다.
         val file = "build/outputs/roborazzi/gallery_$name.png"; if (name.startsWith("peek")) captureScreenRoboImage(filePath = file) else compose.onRoot().captureRoboImage(filePath = file)
-        // 낮의 글은 이불의 그늘에서도 읽혀야 한다. 펠트 단추 위의 크림색 글만 뺀다(단추 색을 지키느라 4.1~4.3이다).
+        // 낮의 글은 이불의 그늘에서도, 밤의 글은 수유등 바로 아래에서도 읽혀야 한다. 펠트 단추 위의 크림색 글만 뺀다(단추 색을 지키느라 4.1~4.3이다).
         if (!name.startsWith("peek")) {
             val read = compose.readInk(); check(read.isNotEmpty()) { "$name 화면에서 글을 하나도 재지 못함" }
             if (System.getProperty("roborazzi.test.record") == "true") File("build/outputs/roborazzi/ink.tsv").appendText(read.joinToString("") { "$name\t${it.text.replace("\n", " ")}\t${it.sp}\t${it.weight}\t%08X\t${it.large}\t%.2f\t%.2f\t%.2f\n".format(it.ink.toArgb(), it.usual, it.shade, it.seen) })
-            if (!name.endsWith("night")) pale += read.filter { it.ink != Gauze && !it.readable }.map { "$name: $it" }
+            pale += read.filter { it.ink != Gauze && !it.readable }.map { "$name: $it" }
         }
     }
 
