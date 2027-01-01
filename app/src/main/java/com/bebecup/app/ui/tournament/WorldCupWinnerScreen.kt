@@ -44,7 +44,7 @@ fun WorldCupWinnerCelebrationView(viewModel: BabyCupViewModel, winner: BabyPhoto
     LooseBlanket(table, winner.uriString, side = 1400, things = { a ->
         val shape = shapeOf(winner.uriString); val wide = Body.fit(a.wide - 76f * a.dp, a.tall * 0.75f, shape); val high = wide / shape; val cy = a.y(0.99f) - high / 2f - 12f * a.dp
         shine(a.mid, cy, 1f)
-        val peek = (wide * 0.44f).coerceAtMost(150f * a.dp); val rose = (wide * 0.40f).coerceIn(84f * a.dp, 150f * a.dp)
+        val peek = (wide * 0.44f).coerceAtMost(150f * a.dp); val rose = (wide * 0.40f).coerceIn(56f * a.dp, 150f * a.dp)
         listOf(
             Thing("bunny", Pictures.key(R.drawable.prop_bunnypeek), a.mid - wide * 0.20f, cy - high / 2f - peek * 0.30f, peek, -4f, 0, prop = true),
             Thing("winner", winner.uriString, a.mid, cy, wide, -1.6f, 1), Thing("rosette", Pictures.key(R.drawable.prop_rosette), a.mid + wide * 0.43f, cy + high * 0.44f, rose, 9f, 2, prop = true),

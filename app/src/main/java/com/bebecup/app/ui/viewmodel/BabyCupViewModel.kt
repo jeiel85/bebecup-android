@@ -841,7 +841,8 @@ class BabyCupViewModel(
 
     /** A finished scan's result with every [shortlist] photo approved, as [startAiCuration] leaves it. */
     @VisibleForTesting
-    internal fun showCurationResult(shortlist: List<ShortlistItem>) {
+    internal fun showCurationResult(shortlist: List<ShortlistItem>, lookedAt: Int = shortlist.size) {
+        aiTotalCount = lookedAt
         aiShortlist = shortlist
         aiRejectedItems = emptyList()
         aiApprovedIds.clear()

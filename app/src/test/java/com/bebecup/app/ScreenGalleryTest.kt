@@ -113,7 +113,7 @@ class ScreenGalleryTest {
         compose.runOnIdle {
             viewModel.showCurationResult(kept.take(6).mapIndexed { i, p ->
                 ShortlistItem(p, PhotoAnalysisEntity(photoId = p.id, analysisVersion = PhotoAnalysisEntity.CURRENT_ANALYSIS_VERSION, blurScore = 0.9f, faceDetected = true, faceCount = 1, faceCenterScore = 0.9f, eyeOpenScore = 0.9f, expressionScore = 0.9f, exposureScore = 0.9f, compositionScore = 0.9f, duplicatePenalty = 0f, overallScore = 94f - i * 5, qualityGrade = "A", rejectReasonsJson = "[]", positiveReasonsJson = "[\"얼굴이 선명하게 보여요\",\"눈을 또렷하게 뜨고 있어요\"]", analyzedAtMillis = 1L))
-            })
+            }, lookedAt = 48)
             viewModel.toggleShortlistApproval(kept[1].id)
         }
         shot("result_$n"); go(UiScreen.Children); shot("children_$n"); go(UiScreen.Settings); shot("settings_$n")

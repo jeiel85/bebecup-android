@@ -89,7 +89,7 @@ class DuelScene : Scene {
     /** 둘이 놓이는 자리. 세로 화면에서는 왼쪽 위와 오른쪽 아래로 엇갈려 놓아 크게 보이고, 넓은 화면에서는 나란히 놓는다. */
     private fun spot(shape: Float, left: Boolean): Spot {
         val room = height - top - bottom
-        if (width > height * 0.95f) { val w = Body.fit(width * 0.43f, room * 0.96f, shape); return Spot(width * (if (left) 0.27f else 0.73f), top + room * (if (left) 0.485f else 0.515f), w, if (left) -0.045f else 0.04f) }
+        if (width > height * 0.95f) { val w = Body.fit(width * 0.43f, room * 0.96f, shape); val apart = minOf(width * 0.23f, w / 2f + 34f * dp); return Spot(width / 2f + (if (left) -apart else apart), top + room * (if (left) 0.485f else 0.515f), w, if (left) -0.045f else 0.04f) }
         val w = Body.fit(width * 0.90f, room * 0.525f, shape); val h = w / shape; val edge = width * 0.045f
         val x = if (left) edge + w / 2f else width - edge - w / 2f; return Spot(x, if (left) top + h / 2f + max(0f, room * 0.25f - h / 2f) * 0.8f else height - bottom - h / 2f - max(0f, room * 0.25f - h / 2f) * 0.8f, w, if (left) -0.060f else 0.045f)
     }
