@@ -3,10 +3,13 @@ package com.bebecup.app
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.bebecup.app.data.AppDatabase
 import com.bebecup.app.data.BabyPhoto
@@ -30,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Two children: siblings never share a cup; each one's draws only their own photos and is recorded as theirs. */
 @RunWith(RobolectricTestRunner::class)
@@ -213,5 +217,27 @@ class ChildWorldCupFlowTest {
         // 하린's month is decided; 도윤's is still waiting, and is where the setup opens for that month.
         assertEquals(doyun, due()?.childId)
         assertEquals(doyun, viewModel.defaultCupChild(viewModel.bestPhotos.value, lastMonth, recordedCups()))
+    }
+
+    /** 이름이 길거나 아이가 여럿이어도 '담기'가 밀려 사라지면 안 된다. 이름은 남는 자리에서 줄을 바꾼다. */
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-port-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // 글자 너비를 실제 글꼴로 잰다
+    fun `long names leave room for the keep button on a narrow phone`() {
+        val both = runBlocking { listOf("김하린별빛나래마루다솜아라누리온", "김도윤해찬솔한울미르가람시원새벽").mapIndexed { i, name -> db.childrenDao().insertChild(ChildEntity(name = name, createdAtMillis = i + 1L)) } }
+        val ids = seed(both, listOf(both[0]), listOf()); compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }
+        waitOnRoom { viewModel.children.size == 2 && viewModel.photoChildren.size == 2 }
+        val photos = runBlocking { ids.map { db.babyPhotoDao().getPhotoById(it)!! } }
+        compose.runOnIdle {
+            viewModel.showCurationResult(photos.map { ShortlistItem(it, PhotoAnalysisEntity(photoId = it.id, analysisVersion = PhotoAnalysisEntity.CURRENT_ANALYSIS_VERSION, blurScore = 0.9f, faceDetected = true, faceCount = 1, faceCenterScore = 0.9f, eyeOpenScore = 0.9f, expressionScore = 0.9f, exposureScore = 0.9f, compositionScore = 0.9f, duplicatePenalty = 0f, overallScore = 90f, qualityGrade = "A", rejectReasonsJson = "[]", positiveReasonsJson = "[]", analyzedAtMillis = 1L)) })
+        }
+        // 셋째 사진에는 아이가 없어 이름 자리가 짧다. 다른 사진의 '담기'도 그만큼 넓어야 한다.
+        fun box(tag: String) = compose.onNodeWithTag(tag).performScrollTo().getUnclippedBoundsInRoot()
+        val room = box("keep_${ids[2]}").let { it.right - it.left }; assertTrue("'담기'의 너비 $room", room > 55.dp)
+        for (id in ids) {
+            val keep = box("keep_$id"); val who = compose.onNodeWithTag("who_$id").getUnclippedBoundsInRoot(); assertEquals("$id: '담기'의 너비", room.value, (keep.right - keep.left).value, 0.6f)
+            assertTrue("$id: 이름 $who 이 단추 $keep 를 덮거나 화면 밖으로 나감", who.right <= keep.left && who.left >= 0.dp && keep.right <= 360.dp)
+            val before = id in viewModel.aiApprovedIds; compose.onNodeWithTag("keep_$id").performClick(); compose.runOnIdle { assertEquals(!before, id in viewModel.aiApprovedIds) }
+        }
     }
 }

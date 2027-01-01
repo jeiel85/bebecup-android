@@ -122,7 +122,7 @@ private fun Candidate(item: ShortlistItem, viewModel: BabyCupViewModel, showName
             val day = CalendarDate.parse(photo.takenDate)?.let { "${it.month}월 ${it.day}일" }; if (day != null) Text(day, style = MaterialTheme.typography.titleSmall)
             for (line in item.why) Caption(line)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (showNames) PlainButton(if (inside.isEmpty()) "누구예요?" else inside.joinToString(" · ") { it.name }, onWho, Modifier.testTag("who_${photo.id}"), coralInk)
+                if (showNames) PlainButton(if (inside.isEmpty()) "누구예요?" else inside.joinToString(" · ") { it.name }, onWho, Modifier.weight(1f, fill = false).testTag("who_${photo.id}"), coralInk) // 이름이 길면 줄을 바꾸고 '담기'의 자리는 남긴다
                 ClothTag(if (keep) "담기" else "뺐어요", keep, { viewModel.toggleShortlistApproval(photo.id) }, Modifier.testTag("keep_${photo.id}"))
             }
         }
