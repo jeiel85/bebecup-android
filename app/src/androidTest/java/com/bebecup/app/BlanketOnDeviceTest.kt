@@ -8,6 +8,7 @@ import android.opengl.EGLExt
 import android.opengl.GLES30
 import android.os.SystemClock
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -60,13 +61,15 @@ class BlanketOnDeviceTest {
      * 이불은 풀빛이라 붉은 기운이 없고, 삽화는 살빛과 나무 빛이 넓다.
      */
     private fun photosLieOn(tag: String, name: String, from: Float, to: Float) {
-        var part = 0f; val end = SystemClock.uptimeMillis() + 15_000; lateinit var shot: Bitmap
+        var part = 0f; val end = SystemClock.uptimeMillis() + 15_000; var shot: Bitmap? = null
         do {
-            Thread.sleep(300); compose.waitForIdle(); shot = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-            val y = (shot.height * from).toInt(); val rows = (shot.height * (to - from)).toInt(); val px = IntArray(shot.width * rows); shot.getPixels(px, 0, shot.width, 0, y, shot.width, rows)
+            Thread.sleep(300); compose.waitForIdle()
+            // 느린 에뮬레이터는 첫 장면 하나에 2초를 넘기기도 하는데, captureToImage는 2초 안에 다시 그려지지 않으면 예외를 낸다. 다음 차례에 다시 찍는다.
+            val now = try { compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false) } catch (_: ComposeTimeoutException) { continue }; shot = now
+            val y = (now.height * from).toInt(); val rows = (now.height * (to - from)).toInt(); val px = IntArray(now.width * rows); now.getPixels(px, 0, now.width, 0, y, now.width, rows)
             part = px.count { Color.red(it) - Color.green(it) > 25 } / px.size.toFloat()
         } while (part < 0.04f && SystemClock.uptimeMillis() < end)
-        keep(shot, name); assertTrue("$name: 사진이 보이지 않음($part)", part >= 0.04f)
+        keep(checkNotNull(shot) { "$name: 15초 안에 화면을 한 번도 찍지 못함" }, name); assertTrue("$name: 사진이 보이지 않음($part)", part >= 0.04f)
     }
 
     @Test

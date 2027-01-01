@@ -8,7 +8,7 @@
 - **자료**: 저장 형식은 그대로(DB v7, `bebecup_prefs`). `CarryOverTest`가 0.13.0의 스키마(`schemas/7.json`)로 만든 자료를 열어 사진·보관함·월드컵 기록·인화함·아이·설정이 그대로인지 본다.
 - **시험**: `BlanketSceneTest`(누르기·밀어내기·길게 보기·대진 한 판·화면 크기 넷), `ScreenGalleryTest`(삽화로 모든 화면을 낮과 밤에 그림. 스토어 스크린샷도 여기서 나온다).
 - **CI에서 가끔 `AppNotIdleException`**: 시험이 만든 뷰모델을 닫지 않아, 시험이 끝난 뒤에도 Room의 변화를 받아 화면 상태를 바꿨다. 그 소식이 예약된 채로 Robolectric이 메인 줄을 비우면 Compose의 `AndroidUiDispatcher`가 다시는 나르지 않아 같은 프로세스의 다음 시험들이 60초씩 멈췄다. `TestViewModels` 규칙이 끝날 때 뷰모델을 닫고 남은 일을 돌린다. Room을 기다리는 곳은 메인 줄을 직접 돌리는 `waitOnRoom` 하나로 모았다(`ComposeTestRule.waitUntil`은 돌리지 않는다).
-- **기기 점검(CI)**: `BlanketOnDeviceTest`가 에뮬레이터의 실제 OpenGL로 이불과 사진을 그리고 월드컵 한 판을 누른다. `release-on-device` 작업이 R8을 거친 릴리스 APK로 맡기기(ML Kit 얼굴 인식)부터 우승까지 누른다. 둘 다 화면을 산출물로 남긴다.
+- **기기 점검(CI)**: `BlanketOnDeviceTest`가 에뮬레이터의 실제 OpenGL로 이불과 사진을 그리고 월드컵 한 판을 누른다. `release-on-device` 작업이 R8을 거친 릴리스 APK로 맡기기(ML Kit 얼굴 인식)부터 우승까지 누른다. 우승 뒤에는 어두운 화면도 한 장 찍는다. 둘 다 화면을 산출물로 남긴다.
 - **이불 위 글씨의 대비**: 산호색 글씨와 작은 안내 글이 낮에는 누빔의 그늘에서, 밤에는 수유등 바로 아래에서 흐렸다. 글자용 산호(`CoralInk`)와 이불용 글자색(`InkOnQuilt`)을 따로 두고, 글 밑에 낮에는 볕을, 밤에는 어둠을 한 겹 깔았다(`QuiltText`, `QuiltNote`, `QuiltButton`). 칸 너비로 깔면 짧은 줄 끝에서 띠처럼 보여 줄마다 그 너비만큼만 깔고, 밤에는 글 모양대로 번지는 어둠을 겹쳤다. 펠트 단추의 색과 거즈 위의 글자색은 그대로다. `ScreenGalleryTest`가 낮과 밤의 모든 화면에서 글마다 바탕과의 대비를 재고(`InkReading`), 작은 글은 보통 4.5·가장 나쁜 자리 4.0, 큰 글은 3.0에 못 미치면 실패한다. 펠트 위의 크림색 글(4.1~4.3)은 단추 색을 지키느라 뺐다.
 - **미확인**: 실제 휴대전화·태블릿에서의 부드러움, 진동, 화면 돌리기, 실제 아기 사진으로 고른 결과.
 - **리뷰로 되돌린 것**: 디버그 빌드에 `.debug` 꼬리표를 붙였다가 뺐다. `applicationId`는 반드시 `com.bebecup.app`이라는 규칙(`AGENTS.md`)에 어긋나고, 업데이트 설치 점검 명령(`debug_local_update`)과도 맞지 않았다.

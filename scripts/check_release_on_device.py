@@ -61,7 +61,7 @@ def tap(pattern, seconds=60):
     label, x, y = wait(pattern, seconds)[0]; adb('shell', 'input', 'tap', str(x), str(y)); print('누름', label.replace('\n', ' '), flush=True); return label
 
 
-settle()
+settle(); night_was = 'yes' if 'yes' in adb('shell', 'cmd', 'uimode', 'night', check=False) else 'no'
 if PKG in adb('shell', 'pm', 'list', 'packages', PKG).replace('package:', '').split(): raise SystemExit('앱이 이미 깔려 있어 멈춤')
 try:
     for i, f in enumerate(sorted(ART.glob('*.jpg'))): adb('push', str(f), f'{FOLDER}/{f.name}'); adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', f'file://{FOLDER}/{f.name}')
@@ -77,8 +77,11 @@ try:
             time.sleep(1.5); tap('^아기 사진$'); time.sleep(1)
         wait('우승'); time.sleep(3); shot('release_6_winner')
     else: print('::warning::삽화에서 얼굴을 찾지 못해 월드컵까지는 가지 못함', flush=True)
+    # 어두운 화면: 글 밑에 번지는 어둠은 기기의 그래픽으로 그린 모습을 따로 본다.
+    adb('shell', 'am', 'force-stop', PKG); adb('shell', 'cmd', 'uimode', 'night', 'yes'); adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); wait('^설정$'); time.sleep(5); shot('release_7_home_night')
     log = adb('logcat', '-d', '-v', 'brief'); bad = [l for l in log.splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + PKG + r'|E/Blanket|E/BabyCupViewModel|startAiCuration failed', l)]; (OUT / 'release_logcat.txt').write_text('\n'.join(l for l in log.splitlines() if re.search(r'Blanket|BabyCup|AndroidRuntime|mlkit|tflite', l)), encoding='utf8')
     if bad: raise SystemExit('기록에 오류가 있음:\n' + '\n'.join(bad[:20]))
     print('릴리스 빌드 확인 끝')
 finally:
+    adb('shell', 'cmd', 'uimode', 'night', night_was, check=False)
     adb('uninstall', PKG, check=False); adb('shell', 'rm', '-rf', FOLDER, '/sdcard/w.xml', check=False)
