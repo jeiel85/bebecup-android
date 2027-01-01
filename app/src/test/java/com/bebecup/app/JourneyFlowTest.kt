@@ -169,6 +169,16 @@ class JourneyFlowTest {
         capture("09_print_box")
     }
 
+    /** 둘째 준결승에서 이긴 사진은 결승에서도 같은 쪽에 놓인다. 그래도 빠른 두 번 누르기가 결승까지 정하면 안 된다. */
+    @Test
+    fun `a fast double tap does not decide the final when the photo keeps its side`() {
+        viewModel.completeOnboarding(); seedBestPhotos(4); compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }; compose.waitForIdle()
+        compose.waitUntil(10_000) { viewModel.bestPhotos.value.size == 4 }; compose.runOnIdle { viewModel.startWorldCup(4, null, null) }; compose.waitForIdle(); compose.runOnIdle { viewModel.currentMatch!!.let { viewModel.vote(it, it.left) } }; compose.waitForIdle()
+        val kept = viewModel.currentMatch!!.right.id; compose.mainClock.advanceTimeBy(VOTE_SETTLE_MS); compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.mainClock.autoAdvance = true; compose.waitForIdle()
+        assertEquals("결승전이 남아 있어야 한다", kept, viewModel.currentMatch?.right?.id)
+    }
+
     @Test
     fun `settings and empty states render`() {
         viewModel.completeOnboarding()

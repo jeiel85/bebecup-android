@@ -36,7 +36,7 @@ class BlanketTexture(context: Context, private val onDrawn: () -> Unit, private 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY; private var egl: EGLContext = EGL14.EGL_NO_CONTEXT; private var surface: EGLSurface = EGL14.EGL_NO_SURFACE; private var config: EGLConfig? = null
     private var texture: SurfaceTexture? = null
     private var broken = false; private var drawn = false; private var last: Frame? = null
-    private var step = prefs.getInt("step", 0).coerceIn(0, SCALES.lastIndex); private var began = 0L; private var frames = 0
+    private var step = prefs.getInt("step", 0).coerceIn(0, SCALES.lastIndex); private val pace = Pace()
 
     init { isOpaque = true; surfaceTextureListener = this }
 
@@ -82,7 +82,7 @@ class BlanketTexture(context: Context, private val onDrawn: () -> Unit, private 
         try {
             if (!EGL14.eglMakeCurrent(display, surface, surface, egl)) return again(f)
             val more = renderer.sync(images); renderer.draw(f, wide, tall); if (!EGL14.eglSwapBuffers(display, surface)) return again(f)
-            watch(); if (!drawn) { drawn = true; post(onDrawn) }
+            if (pace.drew(SystemClock.elapsedRealtime(), waiting.get() != null, more)) thin(); if (!drawn) { drawn = true; post(onDrawn) }
             if (more) { waiting.compareAndSet(null, f); hand.post(::draw) }
         } catch (e: RuntimeException) { fail(e) }
     }
@@ -94,14 +94,8 @@ class BlanketTexture(context: Context, private val onDrawn: () -> Unit, private 
     }
     private var losses = 0
 
-    /** 이어서 그리는데도 한 장에 오래 걸리면 한 단계 성기게 그린다. */
-    private fun watch() {
-        val now = SystemClock.elapsedRealtime(); if (began == 0L || now - seen > 60) { began = now; frames = 0 }; seen = now; frames++
-        if (frames < 90) return
-        val mean = (now - began) / frames.toFloat(); began = 0L
-        if (mean > 25f && step < SCALES.lastIndex) { step++; prefs.edit().putInt("step", step).apply(); Log.i(TAG, "한 장에 ${mean.toInt()}ms라 ${SCALES[step]}배로 줄임"); texture?.let { size(it, viewW, viewH) } }
-    }
-    private var seen = 0L
+    /** 그리는 것이 밀리면 한 단계 성기게 그리고 그 값을 기억한다. */
+    private fun thin() { if (step == SCALES.lastIndex) return; step++; prefs.edit().putInt("step", step).apply(); Log.i(TAG, "그리기가 밀려 ${SCALES[step]}배로 줄임"); texture?.let { size(it, viewW, viewH) } }
 
     private fun fail(e: RuntimeException) { broken = true; Log.e(TAG, "이 기기에서 이불을 그리지 못함", e); post(onFail) }
 

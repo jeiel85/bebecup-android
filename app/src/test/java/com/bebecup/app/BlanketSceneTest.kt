@@ -5,6 +5,7 @@ import com.bebecup.app.ui.blanket.DuelScene
 import com.bebecup.app.ui.blanket.Frame
 import com.bebecup.app.ui.blanket.Let
 import com.bebecup.app.ui.blanket.LooseScene
+import com.bebecup.app.ui.blanket.Pace
 import com.bebecup.app.ui.blanket.Scene
 import com.bebecup.app.ui.blanket.Side
 import com.bebecup.app.ui.blanket.Thing
@@ -61,6 +62,28 @@ class BlanketSceneTest {
         var rounds = 0
         while (true) { val m = engine.currentMatch ?: break; engine.vote(m, m.right); rounds++; val next = engine.snapshot() ?: break; scene.show(next) { "$it" }; repeat(20) { scene.step(1f / 60f) }; for (s in scene.frame(1f, 0f).sheets) assertTrue("${s.image}: ${s.x}, ${s.y}, ${s.halfW}", s.x.isFinite() && s.y.isFinite() && s.halfW.isFinite() && s.halfW > 0f) }
         assertEquals(15, rounds)
+    }
+
+    @Test
+    fun `a second finger on the other photo changes nothing`() {
+        val (scene, _) = duel(); assertTrue(scene.press(Side.LEFT, 0f, 0f)); assertFalse(scene.press(Side.RIGHT, 0f, 0f)); assertEquals(Let.Pick(Side.LEFT), scene.release(0f, 0f)); assertTrue(scene.press(Side.RIGHT, 0f, 0f))
+    }
+
+    @Test
+    fun `a photo being looked at stays up while the others find their shape`() {
+        val (scene, _) = duel(); scene.press(Side.LEFT, 0f, 0f); scene.look(); scene.settle(); val up = scene.frame(0f, 0f).at("1"); scene.shape(5, 0.6f); scene.settle()
+        val still = scene.frame(0f, 0f).at("1"); assertEquals(up.halfW, still.halfW, 1f); assertEquals(up.x, still.x, 1f); assertEquals(Let.Back, scene.release(0f, 0f))
+    }
+
+    @Test
+    fun `only photos still in the cup stay alive`() { val (scene, engine) = duel(); assertEquals((1..8).toSet(), scene.alive()); engine.vote(engine.currentMatch!!, 1); scene.show(engine.snapshot()!!) { "$it" }; assertEquals((1..8).toSet() - 2, scene.alive()) }
+
+    /** [every]밀리초마다 한 장씩, 그리는 동안 다음 장이 [waiting]인 채로 이어 그린다. */
+    private fun Pace.run(every: Long, waiting: Boolean, upload: Boolean = false) = (1..400).any { drew(it * every, waiting, upload) }
+
+    @Test
+    fun `only a stage that cannot keep up is drawn coarser`() {
+        assertFalse("바람은 일부러 띄엄띄엄 그린다", Pace().run(50, waiting = false)); assertFalse("60장을 따라간다", Pace().run(16, waiting = true)); assertFalse("사진을 올리는 동안", Pace().run(40, waiting = true, upload = true)); assertTrue("밀린다", Pace().run(34, waiting = true))
     }
 
     private fun loose(): LooseScene = LooseScene().apply { place(w, h, dp, listOf(Thing("a", "a", 300f, 600f, 400f, 5f, 0), Thing("b", "b", 700f, 700f, 400f, -5f, 1))); shape("a", 1f); shape("b", 1f); settle() }

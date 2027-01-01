@@ -61,7 +61,7 @@ fun TournamentHistoryListView(viewModel: BabyCupViewModel, tournaments: List<Tou
     }
 
     QuiltGround(Modifier.testTag("tournament_history_view")) {
-        LazyVerticalGrid(GridCells.Adaptive(142.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        LazyVerticalGrid(GridCells.Adaptive(128.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item("title", span = { GridItemSpan(maxLineSpan) }) { PageTitle("우승 사진첩", { viewModel.navigateBack() }, if (tournaments.isEmpty()) null else "월드컵 ${tournaments.size}번") }
             if (tournaments.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth(), Alignment.Center) { EmptyState(R.drawable.prop_rosette, "아직 우승 사진이 없어요", "보관함 사진으로 월드컵을 열면 뽑힌 사진이 여기에 모여요.", turn = 8f) { FeltButton("월드컵 열기", { viewModel.openWorldCup() }) } }
@@ -73,7 +73,7 @@ fun TournamentHistoryListView(viewModel: BabyCupViewModel, tournaments: List<Tou
                         if (cup.id in titleHolders) Prop(R.drawable.prop_rosette, Modifier.align(Alignment.BottomEnd).offset(10.dp, 14.dp).size(62.dp), 9f)
                     }
                     Text(title(cup), Modifier.padding(top = 12.dp), style = onQuilt(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-                    Text(day.format(Date(cup.timestamp)), style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(day.format(Date(cup.timestamp)) + if (cup.id in titleHolders) " · ${cup.totalParticipants}강" else "", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
         }

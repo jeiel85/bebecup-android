@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bebecup.app.R
@@ -40,7 +42,7 @@ import com.bebecup.app.ui.viewmodel.UiScreen
 fun WorldCupWinnerCelebrationView(viewModel: BabyCupViewModel, winner: BabyPhoto, bracketSize: Int, monthKey: String?, childName: String?, inPrintCart: Boolean) {
     val table = rememberLooseTable(); val config = LocalConfiguration.current
     LooseBlanket(table, winner.uriString, side = 1400, things = { a ->
-        val shape = shapeOf(winner.uriString); val wide = Body.fit(a.wide - 76f * a.dp, a.tall * 0.80f, shape); val high = wide / shape; val cy = a.y(0.99f) - high / 2f - 12f * a.dp
+        val shape = shapeOf(winner.uriString); val wide = Body.fit(a.wide - 76f * a.dp, a.tall * 0.75f, shape); val high = wide / shape; val cy = a.y(0.99f) - high / 2f - 12f * a.dp
         shine(a.mid, cy, 1f)
         val peek = (wide * 0.44f).coerceAtMost(150f * a.dp); val rose = (wide * 0.40f).coerceIn(84f * a.dp, 150f * a.dp)
         listOf(
@@ -49,7 +51,7 @@ fun WorldCupWinnerCelebrationView(viewModel: BabyCupViewModel, winner: BabyPhoto
         )
     }) {
         Column(Modifier.fillMaxSize().testTag("world_cup_winner_view").follows(table).verticalScroll(rememberScrollState()).padding(pagePadding(top = 4.dp)), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-            SceneSpace(table, Modifier.fillMaxWidth().height((config.screenHeightDp * 0.56f).coerceIn(220f, 760f).dp))
+            SceneSpace(table, Modifier.fillMaxWidth().height((config.screenHeightDp * 0.56f).coerceIn(220f, 760f).dp).semantics { contentDescription = if (winner.uriString in table.pictures.lost) "열 수 없는 사진" else "아기 사진" })
             Text(
                 monthKey?.let { "${viewModel.monthLabel(it)}의 ${childName?.let { name -> "$name " }.orEmpty()}사진!" } ?: "${bracketSize}강 우승!",
                 Modifier.padding(top = 18.dp).testTag("winner_title"), style = onQuilt(MaterialTheme.typography.displaySmall), color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center,

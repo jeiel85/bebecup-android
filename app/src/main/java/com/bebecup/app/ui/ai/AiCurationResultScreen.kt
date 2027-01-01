@@ -99,6 +99,7 @@ fun AiCurationResultScreen(viewModel: BabyCupViewModel) {
         // Left-out photos: gently phrased, never deleted (spec §11.5, §15.3). With an empty shortlist they are the only content, so always open.
         if (rejected.isNotEmpty()) {
             if (shortlist.isNotEmpty()) item(key = "rest") { PlainButton(if (showRejected) "추천하지 않은 사진 접기" else "추천하지 않은 사진 ${rejected.size}장 보기", { showRejected = !showRejected }, color = MaterialTheme.colorScheme.primary, style = onQuilt(MaterialTheme.typography.labelMedium)) }
+            if (showRejected && shortlist.isNotEmpty()) item(key = "safe") { Text("추천하지 않은 사진도 지우지 않아요. 마음에 들면 '뺐어요'를 눌러 담을 수 있어요.", Modifier.measured(), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (showRejected || shortlist.isEmpty()) items(rejected, key = { "r${it.photo.id}" }) { Candidate(it, viewModel, showNames) { whoPhoto = it.photo } }
         }
     }

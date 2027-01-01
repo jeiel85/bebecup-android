@@ -64,7 +64,7 @@ private fun Patch(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, stu
     val dye = if (enabled) color else lerp(color, MaterialTheme.colorScheme.surfaceVariant, 0.72f); val pen = if (enabled) ink else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier.defaultMinSize(minHeight = 58.dp).graphicsLayer { val s = 0.985f + 0.015f * (lift / 5.dp); scaleX = s; scaleY = s }
-            .patch(stuff, dye, 20.dp, { lift }, if (enabled) thread else thread.copy(alpha = 0.45f)).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+            .patch(stuff, dye, 20.dp, { lift }, if (enabled) thread else thread.copy(alpha = 0.45f)).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
         Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = pen)

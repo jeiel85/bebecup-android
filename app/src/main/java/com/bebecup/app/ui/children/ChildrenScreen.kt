@@ -1,6 +1,7 @@
 package com.bebecup.app.ui.children
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -39,6 +40,7 @@ import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.FaceIdState
+import kotlin.math.min
 
 /**
  * 우리 아이들: each child's name and birthday, and the faces 베베컵 found but
@@ -90,9 +92,13 @@ private fun ChildRow(viewModel: BabyCupViewModel, child: ChildEntity, photoCount
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FaceGroup(group: FamilyFaces.Group, children: List<ChildEntity>, onChild: (ChildEntity) -> Unit, onNewChild: () -> Unit, onNotChild: () -> Unit) = GauzePanel(Modifier.measured().testTag("face_group"), spacing = 12.dp) {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy((-10).dp), Alignment.CenterVertically) {
-        group.faces.take(MAX_FACES_SHOWN).forEach { Hoop(62.dp) { FaceCrop(it.uriString, it.face, 52.dp) } }
-        if (group.faces.size > MAX_FACES_SHOWN) Text("+${group.faces.size - MAX_FACES_SHOWN}", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.labelMedium)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // 수틀 하나가 52dp씩 차지한다. 다 못 보이면 "+N"이 들어갈 자리를 남긴다.
+        val room = ((maxWidth - 10.dp) / 52.dp).toInt().coerceIn(1, MAX_FACES_SHOWN); val shown = if (group.faces.size <= room) group.faces.size else min(room, ((maxWidth - 66.dp) / 52.dp).toInt().coerceAtLeast(1))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy((-10).dp), Alignment.CenterVertically) {
+            group.faces.take(shown).forEach { Hoop(62.dp) { FaceCrop(it.uriString, it.face, 52.dp) } }
+            if (group.faces.size > shown) Text("+${group.faces.size - shown}", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.labelMedium)
+        }
     }
     Text("사진 ${group.photoCount}장에 나온 얼굴이에요. 누구예요?", style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

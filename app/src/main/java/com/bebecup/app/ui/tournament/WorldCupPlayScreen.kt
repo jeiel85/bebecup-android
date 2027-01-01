@@ -84,11 +84,11 @@ fun WorldCupPlayView(viewModel: BabyCupViewModel) {
     LaunchedEffect(bracket) {
         if (bracket == null) return@LaunchedEffect
         val photos = bracket.pool.associateBy { it.id }; scene.show(bracket.map { it.id }) { it.toString() }; clock.wake()
-        pictures.keep(photos.keys.map(Int::toString).toSet())
         for ((i, id) in scene.wanted().withIndex()) {
             val photo = photos[id] ?: continue; pictures.photo(id.toString(), photo.uriString, if (i < 4) LARGE else SMALL)
             pictures.ready[id.toString()]?.let { scene.shape(id, it.width / it.height.toFloat()); shapes++; clock.wake() }
         }
+        delay(LEAVE_MS); pictures.keep(scene.alive().map(Int::toString).toSet()) // 진 사진은 밀려나는 동안 보이다가 다 나간 뒤에 놓아준다
     }
 
     Box(Modifier.fillMaxSize().testTag("world_cup_play_view")) {
@@ -139,31 +139,35 @@ private fun Contestant(
     armed: () -> Boolean, wake: () -> Unit, onTouch: (Side?) -> Unit, onPick: (Side) -> Unit,
 ) {
     val spot = remember(seen, photo.id, side) { scene.touch(side) } ?: return; val density = LocalDensity.current; val haptic = LocalHapticFeedback.current
-    val pick by rememberUpdatedState(onPick); val age = viewModel.ageOf(photo); val label by animateFloatAsState(if (resting && armed()) 1f else 0f, tween(if (resting) 260 else 90), label = "label")
+    val pick by rememberUpdatedState(onPick); val ready by rememberUpdatedState(armed); // 같은 사진이 같은 쪽에 남으면 손짓은 새로 시작하지 않으므로 늘 지금 것을 본다
+    val age = viewModel.ageOf(photo); val label by animateFloatAsState(if (resting && armed()) 1f else 0f, tween(if (resting) 260 else 90), label = "label")
     Box(
         with(density) { Modifier.absoluteOffset(spot[0].toDp(), spot[1].toDp()).size(spot[2].toDp(), spot[3].toDp()) }
             .testTag(if (side == Side.LEFT) "vote_left_candidate" else "vote_right_candidate")
-            .semantics { role = Role.Button; contentDescription = if (age == null) "아기 사진" else "${age.shortLabel} 때 사진"; onClick("이 사진 고르기") { if (armed()) pick(side); true } }
-            .pointerInput(photo.id, side) { hold(side, scene, armed, { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, { onTouch(it); wake() }) { pick(it) } },
+            .semantics { role = Role.Button; contentDescription = if (age == null) "아기 사진" else "${age.shortLabel} 때 사진"; onClick("이 사진 고르기") { if (ready()) pick(side); true } }
+            .pointerInput(photo.id, side) { hold(side, scene, { ready() }, { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }, { onTouch(it); wake() }) { pick(it) } },
     ) { if (age != null) AgeBadge(age, Modifier.align(Alignment.BottomStart).padding(12.dp).alpha(label)) }
 }
 
 /** 누르면 고르고, 밀어내면 다른 쪽을 고르고, 길게 누르면 크게 본다. */
 private suspend fun PointerInputScope.hold(side: Side, scene: DuelScene, armed: () -> Boolean, tick: () -> Unit, thump: () -> Unit, changed: (Side?) -> Unit, pick: (Side) -> Unit) = awaitEachGesture {
     val down = awaitFirstDown(); if (!armed()) return@awaitEachGesture
-    down.consume(); scene.press(side, down.position.x / size.width * 2f - 1f, down.position.y / size.height * 2f - 1f); tick(); changed(side)
-    val pace = VelocityTracker().apply { addPointerInputChange(down) }; var moved = false; var looked = false; var left = scene.leaving; var gone = false
-    while (true) {
-        val event = if (moved || looked) awaitPointerEvent() else withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitPointerEvent() }
+    down.consume(); if (!scene.press(side, down.position.x / size.width * 2f - 1f, down.position.y / size.height * 2f - 1f)) return@awaitEachGesture
+    tick(); changed(side)
+    val pace = VelocityTracker().apply { addPointerInputChange(down) }; var moved = false; var looked = false; var left = scene.leaving; var gone = true; var at = down.uptimeMillis; var end: Let = Let.Back
+    try { while (true) {
+        val rest = viewConfiguration.longPressTimeoutMillis - (at - down.uptimeMillis) // 손끝이 떨려도 길게 누른 시간은 처음부터 센다
+        val event = if (moved || looked) awaitPointerEvent() else if (rest <= 0L) null else withTimeoutOrNull(rest) { awaitPointerEvent() }
         if (event == null) { looked = true; scene.look(); thump(); changed(side); continue }
-        val finger = event.changes.firstOrNull { it.id == down.id }; if (finger == null || finger.isConsumed) { gone = true; break }
-        pace.addPointerInputChange(finger); finger.consume(); if (!finger.pressed) break
+        val finger = event.changes.firstOrNull { it.id == down.id }; if (finger == null || finger.isConsumed) break; at = finger.uptimeMillis
+        pace.addPointerInputChange(finger); finger.consume(); if (!finger.pressed) { gone = false; break }
         val d: Offset = finger.position - down.position
         if (!moved && !looked && d.getDistance() > viewConfiguration.touchSlop) moved = true
         if (moved) { scene.drag(d.x, d.y); if (scene.leaving != left) { left = scene.leaving; tick() }; changed(side) }
-    }
-    val v = pace.calculateVelocity(); val end = scene.release(v.x, v.y, gone); changed(null); if (end is Let.Pick) { thump(); pick(end.side) }
+    } } finally { val v = pace.calculateVelocity(); end = scene.release(v.x, v.y, gone); changed(null) } // 손짓이 도중에 끊겨도 사진을 놓는다
+    (end as? Let.Pick)?.let { thump(); pick(it.side) }
 }
 
 private const val LARGE = 1200
 private const val SMALL = 360
+private const val LEAVE_MS = 1_500L

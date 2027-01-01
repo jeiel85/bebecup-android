@@ -9,9 +9,9 @@ import kotlin.random.Random
 fun LooseScene.scatter(images: List<String>, area: Area, most: Float = 0.5f, side: Float = 16f): List<Thing> {
     if (images.isEmpty()) return emptyList()
     val w = area.wide - 2 * side * area.dp; val n = images.size; val cols = ceil(sqrt(n * w / area.tall * 1.05f)).toInt().coerceIn(if (n in 2..3) n else 1, n); val rows = (n + cols - 1) / cols
-    val cellW = w / cols; val cellH = area.tall / rows; val wide = min(min(cellW * 1.12f, cellH * 0.98f), area.wide * most)
+    val cellW = w / cols; val cellH = area.tall / rows; val widest = min(cellW * 1.12f, area.wide * most)
     return images.mapIndexed { i, image ->
         val row = i / cols; val inRow = if (row == rows - 1) n - row * cols else cols; val luck = Random(image.hashCode()); fun jig(a: Float) = (luck.nextFloat() * 2f - 1f) * a
-        Thing(image, image, side * area.dp + (w - inRow * cellW) / 2f + cellW * (i % cols + 0.5f) + jig(cellW * 0.06f), area.top + cellH * (row + 0.5f) + jig(cellH * 0.05f), wide, jig(8f), i)
+        Thing(image, image, side * area.dp + (w - inRow * cellW) / 2f + cellW * (i % cols + 0.5f) + jig(cellW * 0.06f), area.top + cellH * (row + 0.5f) + jig(cellH * 0.05f), Body.fit(widest, cellH * 1.04f, shapeOf(image)), jig(8f), i)
     }
 }

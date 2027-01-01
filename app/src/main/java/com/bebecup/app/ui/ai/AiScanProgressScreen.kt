@@ -3,11 +3,11 @@ package com.bebecup.app.ui.ai
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +52,7 @@ fun AiScanProgressScreen(viewModel: BabyCupViewModel) {
     val table = rememberLooseTable(); var pile by remember { mutableStateOf(emptyList<Pair<Int, String>>()) }
     LaunchedEffect(Unit) { snapshotFlow { viewModel.aiLookingAt }.filterNotNull().conflate().collect { uri -> pile = (pile + ((pile.lastOrNull()?.first ?: 0) + 1 to uri)).takeLast(PILE); delay(PACE) } }
 
-    LooseBlanket(table, pile, Modifier.testTag("ai_scan_progress_view"), side = 640, things = { a ->
+    LooseBlanket(table, pile, modifier = Modifier.testTag("ai_scan_progress_view"), side = 640, things = { a ->
         val wide = min(a.wide * 0.56f, a.tall * 0.62f)
         val photos = pile.map { (n, uri) ->
             val luck = Random(n * 31 + 5)

@@ -44,6 +44,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import coil.size.Precision
 import coil.size.Scale
+import com.bebecup.app.R
 import com.bebecup.app.ui.blanket.SoftShadow.resting
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -60,12 +61,19 @@ class Pictures(private val context: Context) {
 
     /** [uri]의 사진을 긴 변이 [side] 화소쯤 되게 읽는다. 이미 그만큼 크게 읽었으면 그대로 둔다. */
     suspend fun photo(key: String, uri: String, side: Int) {
-        if ((sizes[key] ?: 0) >= side || key in lost) return
+        if (key in lost) { if (key !in ready) miss(key); return }
+        if ((sizes[key] ?: 0) >= side) return
         val request = ImageRequest.Builder(context).data(uri).size(side, side).scale(Scale.FIT).precision(Precision.INEXACT).allowHardware(false).build()
         when (val r = context.imageLoader.execute(request)) {
-            is SuccessResult -> { val b = bitmap(r.drawable, side); if (b == null) lost += key else { sizes[key] = side; ready[key] = b } }
-            is ErrorResult -> { Log.w("Blanket", "사진을 열지 못함", r.throwable); lost += key }
+            is SuccessResult -> { val b = bitmap(r.drawable, side); if (b == null) miss(key) else { sizes[key] = side; ready[key] = b } }
+            is ErrorResult -> { Log.w("Blanket", "사진을 열지 못함", r.throwable); miss(key) }
         }
+    }
+
+    /** 열지 못한 사진은 빈 종이 대신 토끼가 옅게 찍힌 사진으로 보인다. */
+    private suspend fun miss(key: String) {
+        if (key !in lost) lost += key; art(R.drawable.prop_bunny); val bunny = ready[key(R.drawable.prop_bunny)] ?: return
+        ready[key] = Bitmap.createBitmap(360, 480, Bitmap.Config.ARGB_8888).also { b -> val h = 300f; val w = h * bunny.width / bunny.height; android.graphics.Canvas(b).apply { drawColor(0xFFE9E3D6.toInt()); drawBitmap(bunny, null, android.graphics.RectF(180f - w / 2f, 240f - h / 2f, 180f + w / 2f, 240f + h / 2f), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply { alpha = 120 }) } }
     }
 
     suspend fun art(@DrawableRes id: Int) { val key = key(id); if (key !in ready) withContext(Dispatchers.IO) { BitmapFactory.decodeResource(context.resources, id, BitmapFactory.Options().apply { inScaled = false }) }?.let { ready[key] = it } }
@@ -89,7 +97,7 @@ fun BlanketStage(frame: () -> Frame?, pictures: Pictures, modifier: Modifier = M
     var drawn by remember { mutableStateOf(false) }; var able by remember { mutableStateOf(canDraw(context)) }
     Box(modifier) {
         if (!drawn || !able) BlanketCanvas(frame, pictures, Modifier.fillMaxSize())
-        if (able) AndroidView(factory = { BlanketTexture(it, onDrawn = { drawn = true }, onFail = { able = false }) }, modifier = Modifier.fillMaxSize(), update = { view -> val images = pictures.ready.toMap(); frame()?.let { view.show(it, images) } })
+        if (able) AndroidView(factory = { BlanketTexture(it, onDrawn = { drawn = true }, onFail = { able = false }) }, modifier = Modifier.fillMaxSize(), update = { view -> val images = pictures.ready.toMap(); frame()?.takeIf { it.width > 0f }?.let { view.show(it, images) } }) // 자리를 잡기 전에는 아래의 그림이 그대로 보인다
     }
 }
 

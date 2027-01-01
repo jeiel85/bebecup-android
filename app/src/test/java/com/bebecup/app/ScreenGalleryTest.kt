@@ -16,8 +16,10 @@ import com.bebecup.app.domain.model.ShortlistItem
 import com.bebecup.app.ui.theme.MyApplicationTheme
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalRoborazziApi::class)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [34])
 class ScreenGalleryTest {
     @get:Rule val compose = createComposeRule()
@@ -67,7 +70,8 @@ class ScreenGalleryTest {
 
     private fun shot(name: String) {
         repeat(6) { Thread.sleep(120); compose.mainClock.advanceTimeBy(400); compose.waitForIdle() }
-        compose.onRoot().captureRoboImage(filePath = "build/outputs/roborazzi/gallery_$name.png")
+        // 크게 보기는 따로 된 창이라 화면 전체를 찍는다.
+        val file = "build/outputs/roborazzi/gallery_$name.png"; if (name.startsWith("peek")) captureScreenRoboImage(filePath = file) else compose.onRoot().captureRoboImage(filePath = file)
     }
 
     private fun start(dark: Boolean, kept: Boolean = true) {
@@ -129,4 +133,17 @@ class ScreenGalleryTest {
     @Test fun `desk by day`() = desk(false)
     @Test fun `desk by night`() = desk(true)
     @Test fun `first by day`() = first(false)
+
+    /** 화면 크기가 달라도 사진과 글이 겹치거나 잘리지 않는지 본다. */
+    private fun sizes(n: String) {
+        start(false, kept = false); shot("first1_$n"); repeat(3) { tap("onboarding_next_button") }; shot("first4_$n"); tap("onboarding_start_without_nudge_button"); photos(); waitOnRoom { viewModel.bestPhotos.value.size == 12 }
+        shot("home_$n"); go(UiScreen.BestBox); shot("box_$n"); tap("peek_${viewModel.bestPhotos.value[0].id}"); shot("peek_$n"); compose.runOnIdle { viewModel.navigateHome() }; go(UiScreen.WorldCupSetup); shot("setup_$n")
+        runBlocking { AppDatabase.getDatabase(context).babyPhotoDao().setInPrintCart(viewModel.bestPhotos.value[0].id, true) }; go(UiScreen.PrintCart); waitOnRoom { viewModel.printCartPhotos.value.size == 1 }; shot("print_$n"); go(UiScreen.Settings); shot("settings_$n")
+        compose.runOnIdle { viewModel.startWorldCup(4, null, null) }; shot("duel_$n"); repeat(3) { compose.runOnIdle { viewModel.currentMatch?.let { viewModel.vote(it, it.left) } }; compose.waitForIdle() }; waitOnRoom { viewModel.currentScreen is UiScreen.WorldCupWinner }; shot("winner_$n")
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1232dp-port-xhdpi") fun `on a tablet`() = sizes("tablet")
+    @Test @Config(qualifiers = "w1280dp-h752dp-land-xhdpi") fun `on a tablet on its side`() = sizes("side")
+    @Test @Config(qualifiers = "w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun `on a small phone with large text`() = sizes("small")
+    @Test @Config(qualifiers = "w800dp-h360dp-land-xhdpi") fun `on a phone on its side`() = sizes("low")
 }

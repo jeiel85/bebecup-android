@@ -1,6 +1,5 @@
 package com.bebecup.app.ui.kit
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,13 +22,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +36,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -62,13 +64,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.bebecup.app.ui.blanket.SoftShadow.resting
 import com.bebecup.app.ui.theme.Coral
 import com.bebecup.app.ui.theme.LocalNight
@@ -132,17 +140,19 @@ fun Ask(title: String?, onDismiss: () -> Unit, yes: String?, onYes: () -> Unit =
         }
     }
 
-/** 사진 한 장을 집어 들어 크게 본다. 아래에 [actions]를 놓는다. 둘레를 누르면 내려놓는다. */
+/** 사진 한 장을 집어 들어 크게 본다. 아래에 [actions]를 놓는다. 둘레를 누르면 내려놓는다. 화면 읽기가 뒤의 목록으로 새지 않게 따로 된 창에 띄운다. */
 @Composable
-fun PhotoPeek(uri: String, note: String?, onClose: () -> Unit, actions: @Composable ColumnScope.() -> Unit = {}) {
-    val up = remember { Animatable(0f) }; var shape by remember(uri) { mutableFloatStateOf(1f) }; LaunchedEffect(uri) { up.animateTo(1f, spring(0.68f, 320f)) }; BackHandler(onBack = onClose)
-    Box(Modifier.fillMaxSize().testTag("photo_peek").graphicsLayer { alpha = up.value.coerceIn(0f, 1f) }.background(if (LocalNight.current) Color(0xB8120E0D) else Color(0x8C1C2A22)).pointerInput(onClose) { detectTapGestures { onClose() } }) {
+fun PhotoPeek(uri: String, note: String?, onClose: () -> Unit, actions: @Composable ColumnScope.() -> Unit = {}) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val up = remember { Animatable(0f) }; var shape by remember(uri) { mutableFloatStateOf(1f) }; LaunchedEffect(uri) { up.animateTo(1f, spring(0.68f, 320f)) }
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window; SideEffect { window?.setDimAmount(0f) } // 둘레는 아래에서 직접 어둡게 한다
+    Box(Modifier.fillMaxSize().testTag("photo_peek").semantics { paneTitle = "크게 보기"; dismiss("닫기") { onClose(); true } }.graphicsLayer { alpha = up.value.coerceIn(0f, 1f) }.background(if (LocalNight.current) Color(0xB8120E0D) else Color(0x8C1C2A22)).pointerInput(onClose) { detectTapGestures { onClose() } }) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp), Alignment.Center) {
             val wide = minOf(maxWidth, 620.dp, maxHeight * 0.60f * shape)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-                PhotoPrint(uri, Modifier.width(wide).graphicsLayer { val k = 0.86f + 0.14f * up.value; scaleX = k; scaleY = k; translationY = (1f - up.value) * 40.dp.toPx() }.clickable(null, null) { }, -1.2f, shape, note, 10.dp, 16.dp, onShape = { shape = it.coerceIn(0.4f, 2.4f) })
+                PhotoPrint(uri, Modifier.width(wide).graphicsLayer { val k = 0.86f + 0.14f * up.value; scaleX = k; scaleY = k; translationY = (1f - up.value) * 40.dp.toPx() }.pointerInput(Unit) { detectTapGestures { } }, -1.2f, shape, note, 10.dp, 16.dp, onShape = { shape = it.coerceIn(0.4f, 2.4f) })
                 Spacer(Modifier.height(8.dp)); Column(Modifier.widthIn(max = 380.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally, actions)
             }
         }
+        WoodButton(Icons.Default.Close, "닫기", onClose, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp))
     }
 }

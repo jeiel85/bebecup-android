@@ -78,6 +78,7 @@ class DuelScene : Scene {
         for ((i, id) in waiting.withIndex()) bodies[id]?.let { b -> val w = Body.fit(small, small * 1.25f, b.shape); put(b, if (id in hold) 0.34f else 0.05f * i, width - small * 0.62f - 3f * dp * i.coerceAtMost(4) * b.crooked, top - small * 0.28f + 2f * dp * i.coerceAtMost(4), w, 0.10f + 0.16f * b.crooked, 9f - i * 0.1f) }
         for ((i, id) in s.winners.withIndex()) bodies[id]?.let { b -> val w = Body.fit(small, small * 1.25f, b.shape); put(b, if (id in hold) 0.34f else 0f, small * 0.72f + 4f * dp * b.crooked, height - bottom + small * 0.42f - 2f * dp * (i % 5), w, -0.08f + 0.18f * b.crooked, 10f + i * 0.1f) }
         for ((i, id) in sides.withIndex()) bodies[id]?.let { b ->
+            if (!still && i == held?.ordinal) { if (looking) enlarge(b); return@let } // 손에 든 사진은 놓을 때 제자리로 간다
             val spot = spot(b.shape, i == 0)
             if (id in fresh) { b.jump(width * (if (i == 0) 0.9f else 1.2f), -height * 0.2f, spot.wide * 0.8f, 0.5f - i * 0.9f, 160f * dp); b.layer = 20f + i }
             put(b, if (still) 0f else if (fresh.isNotEmpty()) 0.12f + 0.16f * i else 0.20f + 0.12f * i, spot.x, spot.y, spot.wide, spot.turn + b.crooked * 0.028f, 20f + i)
@@ -95,9 +96,9 @@ class DuelScene : Scene {
 
     private fun body(side: Side) = sides.getOrNull(side.ordinal)?.let { bodies[it] }
 
-    /** 손가락이 닿았다. [nx], [ny]는 사진 가운데에서 닿은 쪽(-1~1). */
-    fun press(side: Side, nx: Float, ny: Float) {
-        val b = body(side) ?: return; held = side; b.layer = 30f; b.z.goal = 34f * dp; b.tiltX.goal = -nx * 15f * dp; b.tiltY.goal = -ny * 15f * dp; fromX = b.x.goal; fromY = b.y.goal
+    /** 손가락이 닿았다. [nx], [ny]는 사진 가운데에서 닿은 쪽(-1~1). 이미 한 장을 잡고 있으면 둘째 손가락은 받지 않는다(거짓). */
+    fun press(side: Side, nx: Float, ny: Float): Boolean {
+        if (held != null) return false; val b = body(side) ?: return false; held = side; b.layer = 30f; b.z.goal = 34f * dp; b.tiltX.goal = -nx * 15f * dp; b.tiltY.goal = -ny * 15f * dp; fromX = b.x.goal; fromY = b.y.goal; return true
     }
 
     fun drag(dx: Float, dy: Float) {
@@ -111,7 +112,9 @@ class DuelScene : Scene {
     private fun reach() = (if (width > height) height else width) * 0.34f
 
     /** 길게 눌러 크게 본다. */
-    fun look() { val b = held?.let(::body) ?: return; if (tossing) return; looking = true; b.go(width / 2f, height / 2f, Body.fit(width * 0.96f, height * 0.86f, b.shape), 0f, 90f * dp); b.tiltX.goal = 0f; b.tiltY.goal = 0f; b.layer = 40f }
+    fun look() { val b = held?.let(::body) ?: return; if (tossing) return; looking = true; enlarge(b); b.tiltX.goal = 0f; b.tiltY.goal = 0f; b.layer = 40f }
+
+    private fun enlarge(b: Body) = b.go(width / 2f, height / 2f, Body.fit(width * 0.96f, height * 0.86f, b.shape), 0f, 90f * dp)
 
     fun release(vx: Float, vy: Float, cancelled: Boolean = false): Let {
         val side = held ?: return Let.Back; val b = body(side) ?: return Let.Back; held = null; leaving = null; b.tiltX.goal = 0f; b.tiltY.goal = 0f
@@ -134,6 +137,9 @@ class DuelScene : Scene {
 
     /** 그림을 읽어야 할 사진. 큰 것이 먼저다. */
     fun wanted(): List<Int> { val s = bracket ?: return emptyList(); return sides + s.pool.drop(2 * s.matchIndex + 2).take(4) + s.winners.takeLast(3) }
+
+    /** 아직 대진에 남은 사진. 진 사진의 그림은 놓아주어도 된다. */
+    fun alive(): Set<Int> { val s = bracket ?: return emptySet(); return s.pool.drop(2 * s.matchIndex).toSet() + s.winners }
 
     /** 손이 닿는 네모. 왼쪽·위·폭·키 */
     fun touch(side: Side): FloatArray? { val b = body(side) ?: return null; val p = spot(b.shape, side == Side.LEFT); val h = p.wide / b.shape; return floatArrayOf(p.x - p.wide / 2f, p.y - h / 2f, p.wide, h) }
