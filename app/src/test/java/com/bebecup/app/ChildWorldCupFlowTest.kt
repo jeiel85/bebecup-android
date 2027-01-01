@@ -38,7 +38,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class ChildWorldCupFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val db get() = AppDatabase.getDatabase(context)
@@ -47,7 +48,7 @@ class ChildWorldCupFlowTest {
     @Before
     fun setUp() {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
         viewModel.completeOnboarding()
     }
 

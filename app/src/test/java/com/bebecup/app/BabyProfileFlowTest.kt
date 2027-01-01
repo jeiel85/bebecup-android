@@ -35,7 +35,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BabyProfileFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var viewModel: BabyCupViewModel
@@ -43,7 +44,7 @@ class BabyProfileFlowTest {
     @Before
     fun setUp() {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
         viewModel.completeOnboarding()
     }
 
@@ -118,7 +119,7 @@ class BabyProfileFlowTest {
             babyName = "하린"
             babyBirthDate = "2026-01-31"
         }
-        val upgraded = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        val upgraded = models.open()
         waitUntil { upgraded.children.isNotEmpty() }
         assertEquals("하린", upgraded.children.single().name)
         assertEquals("2026-01-31", upgraded.children.single().birthDate)

@@ -39,7 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [34])
 class JourneyFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var viewModel: BabyCupViewModel
@@ -47,7 +48,7 @@ class JourneyFlowTest {
     @Before
     fun setUp() {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
     }
 
     @After

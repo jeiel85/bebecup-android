@@ -40,7 +40,8 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalRoborazziApi::class)
 @Config(qualifiers = "w411dp-h891dp-normal-long-notround-any-420dpi-keyshidden-nonav", sdk = [34]) // 1080x2340, 스토어 스크린샷의 크기
 class ScreenGalleryTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var viewModel: BabyCupViewModel
 
@@ -76,7 +77,7 @@ class ScreenGalleryTest {
     private fun start(dark: Boolean, kept: Boolean = true) {
         // 사진을 먼저 담아 두고 앱을 켠다(켜는 도중에 담으면 첫 시험에서 목록이 늦게 온다).
         if (kept) { photos(); runBlocking { AppDatabase.getDatabase(context).childrenDao().insertChild(ChildEntity(name = "하린", birthDate = "2026-02-03", createdAtMillis = 1L)) } }
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext()); if (kept) viewModel.completeOnboarding()
+        viewModel = models.open(); if (kept) viewModel.completeOnboarding()
         compose.setContent { MyApplicationTheme(dark) { MainContentScreen(viewModel) } }
         if (kept) waitOnRoom { viewModel.childrenLoaded && viewModel.children.isNotEmpty() && viewModel.bestPhotos.value.size == 12 }
     }

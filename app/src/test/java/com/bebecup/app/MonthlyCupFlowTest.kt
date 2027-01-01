@@ -40,7 +40,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class MonthlyCupFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val dao get() = AppDatabase.getDatabase(context).babyPhotoDao()
@@ -55,7 +56,7 @@ class MonthlyCupFlowTest {
     fun setUp() {
         MonthlyCup.clock = { today }
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
         viewModel.completeOnboarding()
     }
 

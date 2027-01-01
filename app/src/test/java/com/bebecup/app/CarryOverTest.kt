@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.bebecup.app.data.ALL_MIGRATIONS
 import com.bebecup.app.data.AppDatabase
 import com.bebecup.app.ui.theme.ThemeMode
-import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -18,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class CarryOverTest {
+    @get:Rule val models = TestViewModels()
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val name = "carry_over_from_0_13_0"
 
@@ -77,7 +78,7 @@ class CarryOverTest {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit()
             .putBoolean("onboarding_seen", true).putBoolean("nudge_enabled", true).putLong("last_reviewed_at", 1_700_000_000_000L).putInt("ai_scan_range_days_v2", 30)
             .putBoolean("ai_sleeping_mode", true).putBoolean("ai_similar_only", false).putBoolean("ai_exclude_blurry", false).putString("theme_mode", "dark").putBoolean("baby_profile_prompt_dismissed", true).putString("monthly_cup_skipped_month", "2026-11").commit()
-        val vm = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        val vm = models.open()
         assertEquals(UiScreen.Dashboard, vm.currentScreen); assertTrue(vm.nudgeEnabled); assertEquals(1_700_000_000_000L, vm.lastReviewedAtMillis); assertEquals(30, vm.aiScanRangeDays)
         assertTrue(vm.aiSleepingModeEnabled); assertFalse(vm.aiSimilarOnly); assertFalse(vm.aiExcludeBlurry); assertEquals(ThemeMode.DARK, vm.themeMode); assertTrue(vm.babyProfilePromptDismissed); assertEquals("2026-11", vm.monthlyCupSkippedMonth)
     }
