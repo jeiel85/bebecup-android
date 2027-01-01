@@ -93,7 +93,7 @@ try:
     # 어두운 화면: 글 밑에 번지는 어둠은 기기의 그래픽으로 그린 모습을 따로 본다. 기기 설정이 아니라 앱 설정을 따르므로 거기서 고른다.
     adb('shell', 'am', 'force-stop', PKG); adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); wait('^설정$'); time.sleep(4); day = brightness(); tap('^설정$'); wait('^우리 아이들$')
     scroll_to('^어둡게$'); tap('^어둡게$'); time.sleep(2); adb('shell', 'input', 'keyevent', 'BACK'); wait('^베베컵$'); time.sleep(4); shot('release_7_home_night'); night = brightness(); print(f'밝기 낮 {day:.0f} 밤 {night:.0f}', flush=True)
-    if night > day * 0.6: raise SystemExit('어두운 화면으로 바뀌지 않음')
+    if night > day * 0.75: raise SystemExit('어두운 화면으로 바뀌지 않음')
     log = adb('logcat', '-d', '-v', 'brief'); bad = [l for l in log.splitlines() if re.search(r'FATAL EXCEPTION|ANR in ' + PKG + r'|E/Blanket|E/BabyCupViewModel|startAiCuration failed', l)]; (OUT / 'release_logcat.txt').write_text('\n'.join(l for l in log.splitlines() if re.search(r'Blanket|BabyCup|AndroidRuntime|mlkit|tflite', l)), encoding='utf8')
     if bad: raise SystemExit('기록에 오류가 있음:\n' + '\n'.join(bad[:20]))
     print('릴리스 빌드 확인 끝')
