@@ -11,8 +11,15 @@ APK, OUT = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); ADB = ['adb'] +
 PKG = 'com.bebecup.app'; FOLDER = '/sdcard/Pictures/bebecup-check'; ART = pathlib.Path(__file__).resolve().parents[1] / 'app/src/test/resources/baby'; OUT.mkdir(parents=True, exist_ok=True)
 
 
+# 막 켜진 에뮬레이터에서 시스템 서비스가 아직 자리 잡지 않았을 때 나는 말. 앱이 낸 실패는 여기에 걸리지 않아 바로 멈춘다.
+NOT_READY = re.compile(r"Broken pipe|Can't find service|device offline|DeadSystemException")
+
+
 def adb(*a, check=True, raw=False):
-    r = subprocess.run(ADB + list(a), capture_output=True, timeout=120)
+    for left in range(5, -1, -1):
+        r = subprocess.run(ADB + list(a), capture_output=True, timeout=120)
+        if not (check and r.returncode and left and NOT_READY.search((r.stderr + r.stdout).decode('utf8', 'replace'))): break
+        print('기기가 아직 준비되지 않아 다시:', ' '.join(a), flush=True); time.sleep(6)
     if check and r.returncode: raise SystemExit(f'adb {" ".join(a)} 실패: {r.stderr.decode("utf8", "replace")}{r.stdout.decode("utf8", "replace")}')
     return r.stdout if raw else r.stdout.decode('utf8', 'replace')
 
