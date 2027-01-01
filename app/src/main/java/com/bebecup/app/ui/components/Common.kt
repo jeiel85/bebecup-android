@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.PlainButton
 import com.bebecup.app.ui.kit.Prop
+import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
 
@@ -31,7 +33,7 @@ fun EmptyState(@DrawableRes prop: Int, title: String, body: String, modifier: Mo
     Column(modifier.widthIn(max = 420.dp).padding(vertical = 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         Prop(prop, Modifier.size(side), turn); Spacer(Modifier.height(8.dp))
         Text(title, style = onQuilt(MaterialTheme.typography.headlineSmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-        Text(body, style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        QuiltNote(body, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp)); action()
     }
 
@@ -43,6 +45,6 @@ fun Note(tag: String, title: String, body: String, yes: String, onYes: () -> Uni
         Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.align(Alignment.End).padding(top = 2.dp)) {
             if (no != null) PlainButton(no, onNo, if (noTag != null) Modifier.testTag(noTag) else Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
-            PlainButton(yes, onYes, if (yesTag != null) Modifier.testTag(yesTag) else Modifier, MaterialTheme.colorScheme.primary)
+            PlainButton(yes, onYes, if (yesTag != null) Modifier.testTag(yesTag) else Modifier, coralInk)
         }
     }

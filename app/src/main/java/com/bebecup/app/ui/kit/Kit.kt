@@ -27,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
@@ -40,7 +42,23 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.bebecup.app.ui.blanket.SoftShadow
+import com.bebecup.app.ui.theme.CoralInk
+import com.bebecup.app.ui.theme.CoralLamp
+import com.bebecup.app.ui.theme.CreamSoft
+import com.bebecup.app.ui.theme.InkOnQuilt
 import com.bebecup.app.ui.theme.LocalNight
+
+/** 이불에 바로 적는 작은 글의 색. 거즈 위의 글보다 짙다. */
+val quiltInk: Color @Composable get() = if (LocalNight.current) CreamSoft else InkOnQuilt
+
+/** 산호색 글자. 낮의 펠트 산호는 글자로 쓰기에 옅어 더 짙은 것을 쓴다. */
+val coralInk: Color @Composable get() = if (LocalNight.current) CoralLamp else CoralInk
+
+/** 낮의 이불에서 글 뒤에 볕을 한 겹 깐다. 누빔의 그늘에 걸린 글도 읽힌다. [spread]는 글 밖으로 나가는 너비로, 이웃한 줄을 덮지 않을 만큼만 둔다. */
+@Composable
+fun Modifier.sunlit(strength: Float = 0.55f, spread: Dp = 4.dp): Modifier = if (LocalNight.current) this else drawBehind { val s = spread.toPx(); with(SoftShadow) { soft(Rect(-s, 4.dp.toPx() - s, size.width + s, size.height + s - 4.dp.toPx()), s, Offset.Zero, Color(0xFFF4F8EA), strength) } }
 
 /** 이불에 바로 얹는 글자. 누빈 결 위에서도 또렷하도록 옅은 빛을 두른다. */
 @Composable
@@ -72,12 +90,24 @@ private fun Patch(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, stu
     }
 }
 
-/** 이불에 바로 놓는 글자 단추 */
+/** 거즈 판 위의 글자 단추 */
 @Composable
-fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground, style: TextStyle = MaterialTheme.typography.labelMedium, enabled: Boolean = true) {
+fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground, enabled: Boolean = true) = WordButton(text, onClick, modifier, color, MaterialTheme.typography.labelMedium, enabled)
+
+/** 이불에 바로 놓이는 글자 단추 */
+@Composable
+fun QuiltButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground, style: TextStyle = MaterialTheme.typography.labelMedium) = WordButton(text, onClick, Modifier.zIndex(-1f).then(modifier), color, onQuilt(style), true, Modifier.sunlit(0.65f, 8.dp))
+
+@Composable
+private fun WordButton(text: String, onClick: () -> Unit, modifier: Modifier, color: Color, style: TextStyle, enabled: Boolean, words: Modifier = Modifier) {
     val touch = remember { MutableInteractionSource() }; val pressed by touch.collectIsPressedAsState()
-    Box(modifier.defaultMinSize(48.dp, 48.dp).alpha(if (pressed || !enabled) 0.5f else 1f).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), Alignment.Center) { Text(text, color = color, style = style, textAlign = TextAlign.Center) }
+    Box(modifier.defaultMinSize(48.dp, 48.dp).alpha(if (pressed || !enabled) 0.5f else 1f).clickable(touch, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), Alignment.Center) { Text(text, words, color = color, style = style, textAlign = TextAlign.Center) }
 }
+
+/** 이불에 바로 적는 작은 글. 뒤에 깐 볕이 곁의 제목이나 사진을 덮지 않도록 그것들보다 먼저 그린다. */
+@Composable
+fun QuiltNote(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodySmall, textAlign: TextAlign? = null, minLines: Int = 1) =
+    Text(text, Modifier.zIndex(-1f).then(modifier).sunlit(), style = onQuilt(style), color = quiltInk, textAlign = textAlign, minLines = minLines)
 
 /** 나무 단추: 뒤로 가기, 닫기, 설정 같은 그림 단추 */
 @Composable

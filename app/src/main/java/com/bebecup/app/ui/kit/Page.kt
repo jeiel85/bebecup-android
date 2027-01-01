@@ -116,7 +116,7 @@ fun PageTitle(title: String, onBack: (() -> Unit)?, subtitle: String? = null, mo
         if (onBack != null) WoodButton(Icons.AutoMirrored.Filled.ArrowBack, "뒤로", onBack)
         Column(Modifier.weight(1f)) {
             Text(title, Modifier.semantics { heading() }, style = onQuilt(MaterialTheme.typography.headlineMedium), color = MaterialTheme.colorScheme.onBackground)
-            if (subtitle != null) Text(subtitle, style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) QuiltNote(subtitle)
         }
         trailing()
     }

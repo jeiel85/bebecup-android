@@ -31,9 +31,12 @@ import com.bebecup.app.ui.blanket.follows
 import com.bebecup.app.ui.blanket.rememberLooseTable
 import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzeButton
-import com.bebecup.app.ui.kit.PlainButton
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
+import com.bebecup.app.ui.kit.sunlit
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 
@@ -54,13 +57,13 @@ fun WorldCupWinnerCelebrationView(viewModel: BabyCupViewModel, winner: BabyPhoto
             SceneSpace(table, Modifier.fillMaxWidth().height((config.screenHeightDp * 0.56f).coerceIn(220f, 760f).dp).semantics { contentDescription = if (winner.uriString in table.pictures.lost) "열 수 없는 사진" else "아기 사진" })
             Text(
                 monthKey?.let { "${viewModel.monthLabel(it)}의 ${childName?.let { name -> "$name " }.orEmpty()}사진!" } ?: "${bracketSize}강 우승!",
-                Modifier.padding(top = 18.dp).testTag("winner_title"), style = onQuilt(MaterialTheme.typography.displaySmall), color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center,
+                Modifier.padding(top = 18.dp).testTag("winner_title").sunlit(), style = onQuilt(MaterialTheme.typography.displaySmall), color = coralInk, textAlign = TextAlign.Center,
             )
             viewModel.ageOf(winner)?.let { age -> Text("${age.longLabel} 때 사진", Modifier.testTag("winner_age"), style = onQuilt(MaterialTheme.typography.titleMedium), color = MaterialTheme.colorScheme.onBackground) }
-            viewModel.aiMatchForWinner(winner.id)?.let { same -> Text(if (same) "베베컵이 첫째로 추천한 사진이에요" else "베베컵이 첫째로 추천한 사진은 다른 사진이었어요", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+            viewModel.aiMatchForWinner(winner.id)?.let { same -> QuiltNote(if (same) "베베컵이 첫째로 추천한 사진이에요" else "베베컵이 첫째로 추천한 사진은 다른 사진이었어요", textAlign = TextAlign.Center) }
             Column(Modifier.padding(top = 12.dp).widthIn(max = 420.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
                 FeltButton(if (inPrintCart) "인화함에 담았어요" else "인화함에 담기", { viewModel.addToPrintCart(winner) }, Modifier.fillMaxWidth().testTag("winner_add_to_print_button"), enabled = !inPrintCart)
-                GauzeButton("인화함 보기", { viewModel.navigateTo(UiScreen.PrintCart) }, Modifier.fillMaxWidth()); PlainButton("홈으로", { viewModel.navigateHome() }, style = onQuilt(MaterialTheme.typography.labelMedium))
+                GauzeButton("인화함 보기", { viewModel.navigateTo(UiScreen.PrintCart) }, Modifier.fillMaxWidth()); QuiltButton("홈으로", { viewModel.navigateHome() })
             }
         }
     }

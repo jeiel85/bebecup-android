@@ -37,6 +37,7 @@ import com.bebecup.app.ui.kit.PhotoPeek
 import com.bebecup.app.ui.kit.PhotoPrint
 import com.bebecup.app.ui.kit.Prop
 import com.bebecup.app.ui.kit.QuiltGround
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.crooked
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
@@ -73,7 +74,7 @@ fun TournamentHistoryListView(viewModel: BabyCupViewModel, tournaments: List<Tou
                         if (cup.id in titleHolders) Prop(R.drawable.prop_rosette, Modifier.align(Alignment.BottomEnd).offset(10.dp, 14.dp).size(62.dp), 9f)
                     }
                     Text(title(cup), Modifier.padding(top = 12.dp), style = onQuilt(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-                    Text(day.format(Date(cup.timestamp)) + if (cup.id in titleHolders) " · ${cup.totalParticipants}강" else "", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    QuiltNote(day.format(Date(cup.timestamp)) + if (cup.id in titleHolders) " · ${cup.totalParticipants}강" else "", textAlign = TextAlign.Center)
                 }
             }
         }

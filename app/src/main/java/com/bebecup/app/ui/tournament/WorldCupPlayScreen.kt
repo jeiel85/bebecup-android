@@ -61,6 +61,7 @@ import com.bebecup.app.ui.blanket.Side
 import com.bebecup.app.ui.blanket.rememberClock
 import com.bebecup.app.ui.components.AgeBadge
 import com.bebecup.app.ui.kit.Ask
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.WoodButton
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
@@ -123,12 +124,12 @@ private fun Table(
             Column(Modifier.weight(1f)) {
                 Text(viewModel.currentRoundName, style = onQuilt(type.headlineLarge), color = ink.onBackground)
                 val step = if (viewModel.currentMatchLabel.isEmpty()) "마지막 대결이에요" else "${viewModel.currentMatchLabel} 대결"
-                Text(if (waiting > 0) "$step · 남은 사진 ${waiting}장" else step, style = onQuilt(type.bodySmall), color = ink.onSurfaceVariant)
+                QuiltNote(if (waiting > 0) "$step · 남은 사진 ${waiting}장" else step)
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { foot = it.height }.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 84.dp, end = 24.dp, top = 14.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(if (leaving != null) "손을 떼면 다른 사진이 이겨요" else "마음이 가는 사진을 눌러요", style = onQuilt(type.titleSmall), color = ink.onBackground, textAlign = TextAlign.Center)
-            Text("길게 누르면 크게 보여요 · 아닌 사진은 밀어내요", style = onQuilt(type.bodySmall), color = ink.onSurfaceVariant, textAlign = TextAlign.Center)
+            QuiltNote("길게 누르면 크게 보여요 · 아닌 사진은 밀어내요", textAlign = TextAlign.Center)
         }
     }
 }

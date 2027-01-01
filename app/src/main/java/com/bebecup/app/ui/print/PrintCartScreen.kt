@@ -44,12 +44,15 @@ import com.bebecup.app.ui.kit.ClothTag
 import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.Minus
 import com.bebecup.app.ui.kit.PhotoPrint
-import com.bebecup.app.ui.kit.PlainButton
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.QuiltPage
 import com.bebecup.app.ui.kit.WoodButton
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.crooked
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
+import com.bebecup.app.ui.kit.quiltInk
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 import kotlinx.coroutines.launch
@@ -81,7 +84,7 @@ fun PrintCartView(viewModel: BabyCupViewModel, cartPhotos: List<BabyPhoto>) {
 
     QuiltPage(
         "print_cart_view", "인화함", { viewModel.navigateBack() }, if (cartPhotos.isEmpty()) null else "${cartPhotos.size}장 · 모두 ${cartPhotos.sumOf { it.printQuantity }}매",
-        trailing = { if (cartPhotos.isNotEmpty()) PlainButton("비우기", { confirmClear = true }, style = onQuilt(MaterialTheme.typography.labelMedium)) },
+        trailing = { if (cartPhotos.isNotEmpty()) QuiltButton("비우기", { confirmClear = true }) },
         bottom = if (cartPhotos.isEmpty()) null else ({ FeltButton(if (preparing) "사진을 준비하고 있어요" else "인화하러 보내기", ::send, Modifier.fillMaxWidth().testTag("share_print_button"), enabled = !preparing, icon = Icons.Default.Share) }),
         spacing = 22.dp,
     ) {
@@ -95,8 +98,8 @@ fun PrintCartView(viewModel: BabyCupViewModel, cartPhotos: List<BabyPhoto>) {
         }
         item(key = "where") {
             Column(Modifier.measured(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("고른 인화 앱이나 메신저로 사진을 넘겨 드려요.\n베베컵이 직접 올리지는 않아요.", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                PlainButton("인화 사이트 찍스 열기", { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ZZIXX_URL))) } catch (e: ActivityNotFoundException) { message = "브라우저를 열 수 없어요." } }, color = MaterialTheme.colorScheme.primary, style = onQuilt(MaterialTheme.typography.labelMedium))
+                QuiltNote("고른 인화 앱이나 메신저로 사진을 넘겨 드려요.\n베베컵이 직접 올리지는 않아요.", textAlign = TextAlign.Center)
+                QuiltButton("인화 사이트 찍스 열기", { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ZZIXX_URL))) } catch (e: ActivityNotFoundException) { message = "브라우저를 열 수 없어요." } }, color = coralInk)
             }
         }
     }
@@ -123,6 +126,6 @@ private fun PrintItem(photo: BabyPhoto, age: BabyAge?, onSize: (String) -> Unit,
             Text("${photo.printQuantity}매", Modifier.width(56.dp), style = onQuilt(MaterialTheme.typography.titleMedium), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
             WoodButton(Icons.Default.Add, "한 장 늘리기", { onQuantity(photo.printQuantity + 1) }, side = 40.dp, enabled = photo.printQuantity < 99)
         }
-        PlainButton("인화함에서 빼기", onRemove, Modifier.padding(start = 0.dp), MaterialTheme.colorScheme.onSurfaceVariant, onQuilt(MaterialTheme.typography.labelSmall))
+        QuiltButton("인화함에서 빼기", onRemove, Modifier.padding(start = 0.dp), quiltInk, style = MaterialTheme.typography.labelSmall)
     }
 }

@@ -33,6 +33,7 @@ import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.Prop
 import com.bebecup.app.ui.kit.QuiltColumn
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.ToggleRow
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
@@ -58,7 +59,7 @@ fun AiScanSetupScreen(viewModel: BabyCupViewModel) {
             }
         }
         GauzePanel(Modifier.measured(), PaddingValues(horizontal = 22.dp, vertical = 14.dp), spacing = 4.dp) { CurationToggles(viewModel) }
-        Text("사진은 이 기기 안에서만 살펴봐요. 밖으로 나가지 않아요.", Modifier.padding(horizontal = 8.dp), style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        QuiltNote("사진은 이 기기 안에서만 살펴봐요. 밖으로 나가지 않아요.", Modifier.padding(horizontal = 8.dp), textAlign = TextAlign.Center)
     }
     if (showPermissionRationale) Ask("사진을 볼 수 있게 허용해 주세요", { showPermissionRationale = false }, "확인", { showPermissionRationale = false }, no = null) { Text("최근 사진을 이 기기 안에서만 살펴봐요. 사진은 밖으로 나가지 않아요. 허용하지 않아도 보관함의 '사진첩에서 담기'로 직접 고를 수 있어요.") }
 }

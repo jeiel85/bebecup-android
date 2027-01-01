@@ -33,9 +33,9 @@ import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.QuiltColumn
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.ToggleRow
 import com.bebecup.app.ui.kit.measured
-import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.theme.ThemeMode
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.FaceModelState
@@ -79,7 +79,7 @@ fun SettingsScreen(viewModel: BabyCupViewModel) {
             GauzeButton("저장된 분석 데이터 모두 지우기", { showDeleteConfirm = true }, Modifier.fillMaxWidth().testTag("settings_delete_data_btn"))
             if (deleted) Caption("분석 데이터를 모두 지웠어요.")
         }
-        Text("베베컵 ${BuildConfig.VERSION_NAME} · ${UpdateChannel.LABEL} 배포본\n글꼴 SUITE, 개구 (SIL Open Font License 1.1)", Modifier.measured().padding(horizontal = 8.dp), style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        QuiltNote("베베컵 ${BuildConfig.VERSION_NAME} · ${UpdateChannel.LABEL} 배포본\n글꼴 SUITE, 개구 (SIL Open Font License 1.1)", Modifier.measured().padding(horizontal = 8.dp))
     }
     if (showDeleteConfirm) Ask("분석 데이터를 지울까요?", { showDeleteConfirm = false }, "지우기", { viewModel.deleteAllAnalysisData(); showDeleteConfirm = false; deleted = true }) {
         Text("저장된 분석 결과·묶음·세션 기록과 얼굴 정보(어느 사진에 어느 아이가 있는지 포함)를 모두 지워요. 사진 원본과 보관함, 아이 이름과 생일은 그대로예요.")

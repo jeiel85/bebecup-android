@@ -135,7 +135,7 @@ fun Ask(title: String?, onDismiss: () -> Unit, yes: String?, onYes: () -> Unit =
             ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), content = content) }
             Row(Modifier.align(Alignment.End)) {
                 if (no != null) PlainButton(no, onDismiss, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (yes != null) PlainButton(yes, onYes, if (yesTag != null) Modifier.testTag(yesTag) else Modifier, MaterialTheme.colorScheme.primary, enabled = yesEnabled)
+                if (yes != null) PlainButton(yes, onYes, if (yesTag != null) Modifier.testTag(yesTag) else Modifier, coralInk, enabled = yesEnabled)
             }
         }
     }

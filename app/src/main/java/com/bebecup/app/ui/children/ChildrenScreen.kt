@@ -34,6 +34,7 @@ import com.bebecup.app.ui.kit.ClothTag
 import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.Hoop
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.QuiltPage
 import com.bebecup.app.ui.kit.WoodButton
 import com.bebecup.app.ui.kit.measured
@@ -63,11 +64,11 @@ fun ChildrenScreen(viewModel: BabyCupViewModel, bestPhotos: List<BabyPhoto>) {
             item(key = "groups_title") {
                 Column(Modifier.measured().padding(top = 8.dp), Arrangement.spacedBy(2.dp)) {
                     Text("누구인지 알려 주세요", style = onQuilt(MaterialTheme.typography.titleLarge), color = MaterialTheme.colorScheme.onBackground)
-                    Text("사진에서 찾은 얼굴이에요. 한 번 알려 주시면 다음부터는 알아서 나눠요.", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    QuiltNote("사진에서 찾은 얼굴이에요. 한 번 알려 주시면 다음부터는 알아서 나눠요.")
                 }
             }
             items(groups, key = { "group_${it.faceIds.first()}" }) { group -> FaceGroup(group, viewModel.children, { viewModel.nameFaces(group.faceIds, it.id) }, { addingFor = group.faceIds; adding = true }, { viewModel.nameFaces(group.faceIds, null) }) }
-        } else if (settled) item(key = "groups_empty") { Text("지금은 물어볼 얼굴이 없어요. 새 사진을 정리하다가 모르는 얼굴이 보이면 여기서 여쭤볼게요.", Modifier.measured(), style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else if (settled) item(key = "groups_empty") { QuiltNote("지금은 물어볼 얼굴이 없어요. 새 사진을 정리하다가 모르는 얼굴이 보이면 여기서 여쭤볼게요.", Modifier.measured()) }
         if (settled) item(key = "face_id_ready") { FaceIdCard(viewModel) }
     }
 
@@ -82,8 +83,8 @@ private fun ChildRow(viewModel: BabyCupViewModel, child: ChildEntity, photoCount
         Hoop(92.dp) { val shown = face; if (shown != null) FaceCrop(shown.uriString, shown.face, 77.dp) else InitialAvatar(child.name, 77.dp) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(child.name, style = onQuilt(MaterialTheme.typography.headlineSmall), color = MaterialTheme.colorScheme.onBackground)
-            if (birth != null) Text("${birth.year}년 ${birth.month}월 ${birth.day}일생", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("보관한 사진 ${photoCount}장", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (birth != null) QuiltNote("${birth.year}년 ${birth.month}월 ${birth.day}일생")
+            QuiltNote("보관한 사진 ${photoCount}장")
         }
         WoodButton(Icons.Default.Edit, "${child.name} 정보 고치기", onEdit, Modifier.testTag("child_edit_${child.id}"))
     }

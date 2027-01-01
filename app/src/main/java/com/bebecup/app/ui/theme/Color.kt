@@ -5,7 +5,9 @@ import androidx.compose.ui.graphics.Color
 // 낮: 볕이 드는 완두빛 이불 위
 val Ink = Color(0xFF26362C)             // 이불과 거즈 위의 글자
 val InkSoft = Color(0xFF3F5146)
+val InkOnQuilt = Color(0xFF2F4137)      // 이불에 바로 적는 작은 글
 val Coral = Color(0xFFC94F3B)           // 펠트 단추와 고른 것
+val CoralInk = Color(0xFF952F20)        // 산호색 글자
 val CoralPale = Color(0xFFF7D9CC)
 val Gauze = Color(0xFFFBF5E8)           // 손수건 판
 val GauzeShade = Color(0xFFEFE6D3)

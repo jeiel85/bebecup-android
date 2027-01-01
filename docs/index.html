@@ -17,11 +17,11 @@
   @font-face { font-family: Suite; font-weight: 500; src: url(assets/suite_medium.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: Suite; font-weight: 800; src: url(assets/suite_extrabold.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: Gaegu; font-weight: 700; src: url(assets/gaegu_bold.woff2) format("woff2"); font-display: swap; }
-  :root { color-scheme: light dark; --ink: #22332B; --soft: #45564C; --coral: #C8452F; --paper: #FFFDF6; --gauze: #FBF7EA; --thread: #B9B79B; --quilt: #DDE7CF; --shade: 40, 58, 50; --glow: rgba(252, 254, 236, .8); --dim: linear-gradient(transparent, transparent); }
+  :root { color-scheme: light dark; --ink: #22332B; --soft: #2F4137; --coral: #952F20; --paper: #FFFDF6; --gauze: #FBF7EA; --thread: #B9B79B; --quilt: #DDE7CF; --shade: 40, 58, 50; --glow: rgba(252, 254, 236, .8); --dim: linear-gradient(transparent, transparent); }
   @media (prefers-color-scheme: dark) { :root { --ink: #F6EAD8; --soft: #D5C6B2; --coral: #F08A72; --paper: #D9C7AE; --gauze: #40362F; --thread: #8A7B69; --quilt: #2A2A26; --shade: 10, 9, 14; --glow: rgba(20, 17, 15, .75); --dim: linear-gradient(rgba(46, 36, 32, .70), rgba(30, 31, 42, .78)); } }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
-  body { margin: 0; font: 500 17px/1.7 Suite, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); background: var(--dim), url(assets/quilt.webp) 50% 0 / 256px 396px var(--quilt); word-break: keep-all; overflow-x: hidden; text-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow); }
+  body { margin: 0; font: 500 17px/1.7 Suite, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); background: var(--dim), url(assets/quilt.webp) 50% 0 / 256px 396px var(--quilt); word-break: keep-all; overflow-x: hidden; text-shadow: 0 0 14px var(--glow), 0 0 9px var(--glow), 0 0 3px var(--glow); }
   /* 볕은 창에서 들어오니 이불이 밀려도 제자리에 있다. */
   .sun { position: fixed; inset: -6vmax; z-index: -1; pointer-events: none; background: url(assets/sun.webp) 50% 20% / cover; mix-blend-mode: soft-light; opacity: .85; animation: sway 14s ease-in-out infinite alternate; }
   .wash { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(90vmax 70vmax at 12% -6%, rgba(255, 246, 196, .55), transparent 70%), linear-gradient(120deg, transparent 55%, rgba(74, 104, 116, .26)); }

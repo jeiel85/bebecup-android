@@ -51,6 +51,7 @@ import com.bebecup.app.ui.kit.Foot
 import com.bebecup.app.ui.kit.PageTitle
 import com.bebecup.app.ui.kit.QuiltColumn
 import com.bebecup.app.ui.kit.QuiltGround
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
@@ -107,7 +108,7 @@ fun WorldCupSetupView(viewModel: BabyCupViewModel, bestPhotos: List<BabyPhoto>) 
             PageTitle(title, { viewModel.navigateBack() })
             SceneSpace(table, Modifier.fillMaxWidth().height((LocalConfiguration.current.screenHeightDp * 0.36f).coerceIn(190f, 460f).dp))
             val label = month?.let { viewModel.monthLabel(it) }; val whose = childName?.let { "$it 사진" } ?: "사진"
-            Text(if (label == null) "최근에 보관한 $whose ${selected}장이 둘씩 겨뤄요." else "${label}에 찍은 $whose ${selected}장이 둘씩 겨뤄요.\n뽑힌 사진은 ${label}의 ${whose}으로 우승 사진첩에 남아요.", Modifier.measured().testTag("world_cup_setup_description"), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            QuiltNote(if (label == null) "최근에 보관한 $whose ${selected}장이 둘씩 겨뤄요." else "${label}에 찍은 $whose ${selected}장이 둘씩 겨뤄요.\n뽑힌 사진은 ${label}의 ${whose}으로 우승 사진첩에 남아요.", Modifier.measured().testTag("world_cup_setup_description"), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             Choices("몇 강으로 할까요?") { items(sizes) { size -> ClothTag("${size}강", size == selected, { selected = size }, Modifier.testTag("bracket_size_$size")) } }
             if (perChild || (childChoices.isNotEmpty() && childChoices.single().second < bestPhotos.size)) Choices("누구의 월드컵인가요?") {
                 // One child: their cup or the family's over every photo. Siblings: no shared cup.

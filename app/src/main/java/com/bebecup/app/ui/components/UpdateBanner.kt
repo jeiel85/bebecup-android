@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.bebecup.app.ui.kit.GauzePanel
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.measured
 
 /**
@@ -36,7 +37,7 @@ fun UpdateBannerContent(
 ) = GauzePanel(modifier.measured().testTag("update_banner").clickable(role = Role.Button, onClick = onClick), PaddingValues(start = 20.dp, top = 10.dp, bottom = 10.dp, end = 8.dp), MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall); Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Text("업데이트", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text("업데이트", style = MaterialTheme.typography.labelMedium, color = coralInk)
         IconButton(onClick = onDismiss, modifier = Modifier.testTag("update_banner_dismiss")) { Icon(Icons.Filled.Close, contentDescription = "이 버전 알림 닫기", modifier = Modifier.size(18.dp)) }
     }
 }

@@ -42,11 +42,13 @@ import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.GauzePanel
 import com.bebecup.app.ui.kit.PhotoPrint
 import com.bebecup.app.ui.kit.PlainButton
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.QuiltPage
 import com.bebecup.app.ui.kit.SmallLabel
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.crooked
 import com.bebecup.app.ui.kit.measured
-import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.FaceIdState
 import com.bebecup.app.ui.viewmodel.UiScreen
@@ -86,20 +88,20 @@ fun AiCurationResultScreen(viewModel: BabyCupViewModel) {
             item(key = "empty") {
                 val none = viewModel.aiTotalCount == 0
                 EmptyState(R.drawable.prop_bunny, if (none) "새로 쌓인 사진이 없어요" else "추천할 사진을 찾지 못했어요", if (none) "이 기간에는 정리할 사진이 없어요. 기간을 넓혀 볼 수도 있어요." else "얼굴이 잘 보이는 사진이 적었어요. 기간을 넓혀 다시 골라 보세요.") {
-                    FeltButton("기간 바꿔 다시 골라보기", { viewModel.navigateTo(UiScreen.AiScanSetup) }); PlainButton("이번 정리는 끝내기", { viewModel.saveCurationRound(thenPlay = false) }, style = onQuilt(MaterialTheme.typography.labelMedium))
+                    FeltButton("기간 바꿔 다시 골라보기", { viewModel.navigateTo(UiScreen.AiScanSetup) }); QuiltButton("이번 정리는 끝내기", { viewModel.saveCurationRound(thenPlay = false) })
                 }
             }
             return@QuiltPage
         }
         item(key = "how") {
             val how = if (shortlist.isEmpty()) "추천 기준을 넘은 사진은 없었어요. 아래에서 마음에 드는 사진을 담아 보세요." else "담지 않을 사진은 '담기'를 눌러 빼 주세요."
-            Text(if (viewModel.aiClusterCount > 0) "$how 비슷한 사진 ${viewModel.aiClusterCount}묶음은 한 장씩만 골랐어요." else how, Modifier.measured(), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            QuiltNote(if (viewModel.aiClusterCount > 0) "$how 비슷한 사진 ${viewModel.aiClusterCount}묶음은 한 장씩만 골랐어요." else how, Modifier.measured(), style = MaterialTheme.typography.bodyMedium)
         }
         items(shortlist, key = { "s${it.photo.id}" }) { Candidate(it, viewModel, showNames) { whoPhoto = it.photo } }
         // Left-out photos: gently phrased, never deleted (spec §11.5, §15.3). With an empty shortlist they are the only content, so always open.
         if (rejected.isNotEmpty()) {
-            if (shortlist.isNotEmpty()) item(key = "rest") { PlainButton(if (showRejected) "추천하지 않은 사진 접기" else "추천하지 않은 사진 ${rejected.size}장 보기", { showRejected = !showRejected }, color = MaterialTheme.colorScheme.primary, style = onQuilt(MaterialTheme.typography.labelMedium)) }
-            if (showRejected && shortlist.isNotEmpty()) item(key = "safe") { Text("추천하지 않은 사진도 지우지 않아요. 마음에 들면 '뺐어요'를 눌러 담을 수 있어요.", Modifier.measured(), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (shortlist.isNotEmpty()) item(key = "rest") { QuiltButton(if (showRejected) "추천하지 않은 사진 접기" else "추천하지 않은 사진 ${rejected.size}장 보기", { showRejected = !showRejected }, color = coralInk) }
+            if (showRejected && shortlist.isNotEmpty()) item(key = "safe") { QuiltNote("추천하지 않은 사진도 지우지 않아요. 마음에 들면 '뺐어요'를 눌러 담을 수 있어요.", Modifier.measured(), style = MaterialTheme.typography.bodyMedium) }
             if (showRejected || shortlist.isEmpty()) items(rejected, key = { "r${it.photo.id}" }) { Candidate(it, viewModel, showNames) { whoPhoto = it.photo } }
         }
     }
@@ -120,7 +122,7 @@ private fun Candidate(item: ShortlistItem, viewModel: BabyCupViewModel, showName
             val day = CalendarDate.parse(photo.takenDate)?.let { "${it.month}월 ${it.day}일" }; if (day != null) Text(day, style = MaterialTheme.typography.titleSmall)
             for (line in item.why) Caption(line)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (showNames) PlainButton(if (inside.isEmpty()) "누구예요?" else inside.joinToString(" · ") { it.name }, onWho, Modifier.testTag("who_${photo.id}"), MaterialTheme.colorScheme.primary, MaterialTheme.typography.labelMedium)
+                if (showNames) PlainButton(if (inside.isEmpty()) "누구예요?" else inside.joinToString(" · ") { it.name }, onWho, Modifier.testTag("who_${photo.id}"), coralInk)
                 ClothTag(if (keep) "담기" else "뺐어요", keep, { viewModel.toggleShortlistApproval(photo.id) }, Modifier.testTag("keep_${photo.id}"))
             }
         }

@@ -1,6 +1,7 @@
 package com.bebecup.app
 
 import android.content.Context
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -12,6 +13,7 @@ import com.bebecup.app.data.TournamentRecord
 import com.bebecup.app.data.ai.PhotoAnalysisEntity
 import com.bebecup.app.data.children.ChildEntity
 import com.bebecup.app.domain.model.ShortlistItem
+import com.bebecup.app.ui.theme.Gauze
 import com.bebecup.app.ui.theme.MyApplicationTheme
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
@@ -21,6 +23,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +51,12 @@ class ScreenGalleryTest {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
+    private val pale = mutableListOf<String>()
+
+    /** 화면을 다 돈 뒤에 모자란 글을 한꺼번에 알린다. */
+    @After
+    fun inkIsReadable() = assertEquals("바탕과 대비가 모자란 글", emptyList<String>(), pale)
+
     @After
     fun tearDown() { Thread { AppDatabase.getDatabase(context).clearAllTables() }.apply { start(); join() } }
 
@@ -64,6 +73,12 @@ class ScreenGalleryTest {
         repeat(6) { Thread.sleep(120); compose.mainClock.advanceTimeBy(400); compose.waitForIdle() }
         // 크게 보기는 따로 된 창이라 화면 전체를 찍는다.
         val file = "build/outputs/roborazzi/gallery_$name.png"; if (name.startsWith("peek")) captureScreenRoboImage(filePath = file) else compose.onRoot().captureRoboImage(filePath = file)
+        // 낮의 글은 이불의 그늘에서도 읽혀야 한다. 펠트 단추 위의 크림색 글만 뺀다(단추 색을 지키느라 4.1~4.3이다).
+        if (!name.startsWith("peek")) {
+            val read = compose.readInk(); check(read.isNotEmpty()) { "$name 화면에서 글을 하나도 재지 못함" }
+            if (System.getProperty("roborazzi.test.record") == "true") File("build/outputs/roborazzi/ink.tsv").appendText(read.joinToString("") { "$name\t${it.text.replace("\n", " ")}\t${it.sp}\t${it.weight}\t%08X\t${it.large}\t%.2f\t%.2f\t%.2f\n".format(it.ink.toArgb(), it.usual, it.shade, it.seen) })
+            if (!name.endsWith("night")) pale += read.filter { it.ink != Gauze && !it.readable }.map { "$name: $it" }
+        }
     }
 
     private fun start(dark: Boolean, kept: Boolean = true) {

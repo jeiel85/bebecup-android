@@ -49,14 +49,17 @@ import com.bebecup.app.ui.components.rememberNudgeOptIn
 import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.PhotoPrint
-import com.bebecup.app.ui.kit.PlainButton
 import com.bebecup.app.ui.kit.Prop
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.SmallLabel
 import com.bebecup.app.ui.kit.WoodButton
+import com.bebecup.app.ui.kit.coralInk
 import com.bebecup.app.ui.kit.crooked
 import com.bebecup.app.ui.kit.measured
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
+import com.bebecup.app.ui.kit.sunlit
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 import com.bebecup.app.update.UpdateChannel
@@ -92,7 +95,7 @@ fun DashboardView(viewModel: BabyCupViewModel, bestPhotos: List<BabyPhoto>, prin
                 Note("baby_profile_prompt", "아기 생일을 알려 주세요", "사진마다 몇 개월 때인지 적어 드려요. 생일은 이 기기 안에만 저장돼요.", "입력하기", { if (viewModel.children.size >= 2) viewModel.navigateTo(UiScreen.Children) else editingProfile = true }, "다음에", { viewModel.dismissBabyProfilePrompt() }, "baby_profile_prompt_enter")
             }
             if (bestPhotos.isNotEmpty()) item(key = "kept") { Kept(viewModel, bestPhotos) }
-            item(key = "history") { PlainButton(if (tournaments.isEmpty()) "우승 사진첩" else "우승 사진첩 · 월드컵 ${tournaments.size}번", { viewModel.navigateTo(UiScreen.TournamentHistoryList) }, style = onQuilt(MaterialTheme.typography.labelMedium)) }
+            item(key = "history") { QuiltButton(if (tournaments.isEmpty()) "우승 사진첩" else "우승 사진첩 · 월드컵 ${tournaments.size}번", { viewModel.navigateTo(UiScreen.TournamentHistoryList) }) }
         }
     }
     if (editingProfile) {
@@ -122,8 +125,8 @@ private fun hero(photos: List<String>, area: Area): List<Thing> {
 @Composable
 private fun HomeTitle(ages: String?, onSettings: () -> Unit) = Row(Modifier.measured(), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
-        Text("베베컵", style = onQuilt(MaterialTheme.typography.headlineLarge), color = MaterialTheme.colorScheme.primary)
-        Text(ages ?: "쌓인 아기 사진에서 베스트만 골라요", Modifier.testTag("home_subtitle"), style = onQuilt(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("베베컵", Modifier.sunlit(), style = onQuilt(MaterialTheme.typography.headlineLarge), color = coralInk)
+        QuiltNote(ages ?: "쌓인 아기 사진에서 베스트만 골라요", Modifier.testTag("home_subtitle"), style = MaterialTheme.typography.titleSmall)
     }
     WoodButton(Icons.Default.Settings, "설정", onSettings, Modifier.testTag("goto_settings_button"))
 }
@@ -137,12 +140,12 @@ private fun Nudge(viewModel: BabyCupViewModel) {
     val body = when { !canRead -> "갤러리를 볼 수 있게 허용하면 몇 장이 쌓였는지 알려 드려요. 사진은 기기 밖으로 나가지 않아요."; done && last != null -> "$last · 새 사진이 쌓이면 다시 알려 드려요"; last != null -> last; else -> "최근 2주 동안 찍은 사진이에요" }
     Column(Modifier.measured().testTag("nudge_hero_card"), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         Text(title, style = onQuilt(MaterialTheme.typography.displaySmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-        Text(body, Modifier.padding(horizontal = 12.dp), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        QuiltNote(body, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         val go = { viewModel.navigateTo(UiScreen.AiScanSetup) }; val wide = Modifier.padding(top = 6.dp).fillMaxWidth().testTag("goto_ai_curation_button")
         if (done) GauzeButton("다시 골라보기", go, wide) else FeltButton("베스트 골라보기", go, wide)
         if (!viewModel.nudgeEnabled) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (optIn.declined.value) "알림 권한이 있어야 알려 드려요" else "사진이 쌓이면 알려 드릴까요?", style = onQuilt(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PlainButton("알림 켜기", optIn.request, Modifier.testTag("nudge_opt_in_button"), MaterialTheme.colorScheme.primary, onQuilt(MaterialTheme.typography.labelMedium))
+            QuiltNote(if (optIn.declined.value) "알림 권한이 있어야 알려 드려요" else "사진이 쌓이면 알려 드릴까요?")
+            QuiltButton("알림 켜기", optIn.request, Modifier.testTag("nudge_opt_in_button"), coralInk)
         }
     }
 }
@@ -160,7 +163,7 @@ private fun Place(prop: Int, name: String, count: String, turn: Float, modifier:
     val touch = remember { MutableInteractionSource() }; val pressed by touch.collectIsPressedAsState()
     Column(modifier.graphicsLayer { val k = if (pressed) 0.96f else 1f; scaleX = k; scaleY = k }.clickable(touch, null, role = Role.Button, onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Prop(prop, Modifier.height(122.dp).fillMaxWidth(), turn)
-        SmallLabel(Modifier.padding(top = 10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface); Text(count, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) } }
+        SmallLabel(Modifier.padding(top = 10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface); Text(count, style = MaterialTheme.typography.labelMedium, color = coralInk) } }
     }
 }
 
@@ -169,7 +172,7 @@ private fun Place(prop: Int, name: String, count: String, turn: Float, modifier:
 private fun Kept(viewModel: BabyCupViewModel, photos: List<BabyPhoto>) = Column(Modifier.measured(), Arrangement.spacedBy(10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("보관한 사진", Modifier.weight(1f), style = onQuilt(MaterialTheme.typography.titleLarge), color = MaterialTheme.colorScheme.onBackground)
-        PlainButton("모두 보기", { viewModel.navigateTo(UiScreen.BestBox) }, color = MaterialTheme.colorScheme.primary, style = onQuilt(MaterialTheme.typography.labelMedium))
+        QuiltButton("모두 보기", { viewModel.navigateTo(UiScreen.BestBox) }, color = coralInk)
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(photos.take(12), key = { _, p -> p.id }) { _, p -> PhotoPrint(p.uriString, Modifier.padding(top = 6.dp, bottom = 14.dp, start = 3.dp, end = 3.dp).width(112.dp).clickable(role = Role.Button) { viewModel.navigateTo(UiScreen.BestBox) }, crooked(p.id), 0.86f, viewModel.ageOf(p)?.shortLabel ?: "") }

@@ -47,12 +47,14 @@ import com.bebecup.app.ui.components.rememberNudgeOptIn
 import com.bebecup.app.ui.kit.FeltButton
 import com.bebecup.app.ui.kit.GauzeButton
 import com.bebecup.app.ui.kit.GauzePanel
-import com.bebecup.app.ui.kit.PlainButton
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
 import com.bebecup.app.ui.kit.Stuff
 import com.bebecup.app.ui.kit.ToggleRow
 import com.bebecup.app.ui.kit.onQuilt
 import com.bebecup.app.ui.kit.pagePadding
 import com.bebecup.app.ui.kit.patch
+import com.bebecup.app.ui.kit.quiltInk
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import kotlin.math.min
 import kotlinx.coroutines.launch
@@ -77,12 +79,12 @@ fun OnboardingScreen(viewModel: BabyCupViewModel) {
     // 가로로 든 휴대전화처럼 낮은 화면에서는 사진 옆에 글을 놓는다.
     val low = LocalConfiguration.current.screenHeightDp < 480; var foot by remember { mutableIntStateOf(0) }
 
-    val skip: @Composable ColumnScope.() -> Unit = { PlainButton("건너뛰기", { viewModel.completeOnboarding(downloadFaceId = faceId) }, Modifier.align(Alignment.End).testTag("onboarding_skip_button"), MaterialTheme.colorScheme.onSurfaceVariant, onQuilt(MaterialTheme.typography.labelMedium)) }
+    val skip: @Composable ColumnScope.() -> Unit = { QuiltButton("건너뛰기", { viewModel.completeOnboarding(downloadFaceId = faceId) }, Modifier.align(Alignment.End).testTag("onboarding_skip_button"), quiltInk) }
     val words: @Composable ColumnScope.() -> Unit = {
         HorizontalPager(pager, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { i ->
             Column(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 Text(pages[i].first, style = onQuilt(MaterialTheme.typography.displaySmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-                Text(pages[i].second, Modifier.widthIn(max = 380.dp), style = onQuilt(MaterialTheme.typography.bodyMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, minLines = 2)
+                QuiltNote(pages[i].second, Modifier.widthIn(max = 380.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, minLines = 2)
             }
         }
         Row(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { repeat(pages.size) { i -> val side by animateDpAsState(if (i == page) 15.dp else 9.dp, label = "dot"); Box(Modifier.size(side).patch(Stuff.FELT, if (i == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, side / 2, { 1.5.dp })) } }
