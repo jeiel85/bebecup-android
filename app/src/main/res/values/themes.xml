@@ -2,6 +2,6 @@
 <resources>
     <!-- Light window behind Compose, so a dark phone theme doesn't flash dark before the first frame. -->
     <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/bebecup_cream</item>
+        <item name="android:windowBackground">@color/bebecup_quilt</item>
     </style>
 </resources>

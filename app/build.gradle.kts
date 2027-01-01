@@ -73,8 +73,8 @@ android {
     applicationId = "com.bebecup.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 14
-    versionName = "0.13.0"
+    versionCode = 15
+    versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -129,6 +129,8 @@ android {
   }
 
   buildTypes {
+    // 시험판은 스토어에서 받은 앱과 나란히 설치된다(서명이 달라 덮어 설치할 수 없다).
+    debug { applicationIdSuffix = ".debug" }
     release {
       isCrunchPngs = false
       isMinifyEnabled = true

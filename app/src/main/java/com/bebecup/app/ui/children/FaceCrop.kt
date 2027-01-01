@@ -50,21 +50,10 @@ fun FaceCrop(uriString: String, face: PhotoFaceEntity, size: Dp, modifier: Modif
 
 /** A round initial for a child without a face to show yet. */
 @Composable
-fun InitialAvatar(name: String, size: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(size)
-            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            name.take(1),
-            fontSize = (size.value * 0.4f).sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
+fun InitialAvatar(name: String, size: Dp, modifier: Modifier = Modifier) =
+    Box(modifier.size(size).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+        Text(name.take(1), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onTertiaryContainer)
     }
-}
 
 private const val DECODE_SIDE = 768
 

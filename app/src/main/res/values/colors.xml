@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as SoftCreamBackground in ui/theme/Color.kt. -->
-    <color name="bebecup_cream">#FFFFFBF9</color>
+    <!-- Same as PeaPale in ui/theme/Color.kt: the quilt before its picture is ready. -->
+    <color name="bebecup_quilt">#FFDDE7CF</color>
 </resources>

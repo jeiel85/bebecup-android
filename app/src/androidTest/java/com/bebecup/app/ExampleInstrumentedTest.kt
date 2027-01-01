@@ -17,6 +17,7 @@ class ExampleInstrumentedTest {
   fun useAppContext() {
     // Context of the app under test.
     val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-    assertEquals("com.bebecup.app", appContext.packageName)
+    // 시험판에는 .debug 꼬리표가 붙는다. 배포하는 앱의 이름은 com.bebecup.app 그대로다.
+    assertEquals("com.bebecup.app.debug", appContext.packageName)
   }
 }

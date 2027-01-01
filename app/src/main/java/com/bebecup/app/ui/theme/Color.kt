@@ -2,27 +2,29 @@ package com.bebecup.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Soft peach & cream: the default (light) look.
-val SoftPeachPrimary = Color(0xFFF47C8F)      // baby pink / coral
-val SoftCreamBackground = Color(0xFFFFFBF9)   // milk cream
-val CardWhite = Color(0xFFFFFFFF)             // cards sit a touch brighter than the page
-val PeachContainer = Color(0xFFFFE3E7)        // tinted chips, banners, selected rows
-val WarmSandSecondary = Color(0xFFFED2C9)     // peach sand
-val SandContainer = Color(0xFFFFEDE6)
-val ButterGoldTertiary = Color(0xFFFFD97D)    // butter yellow
-val ButterContainer = Color(0xFFFFF1CC)
-val CreamVariant = Color(0xFFF8EEEA)          // muted fills (empty photo slots, tracks)
+// 낮: 볕이 드는 완두빛 이불 위
+val Ink = Color(0xFF26362C)             // 이불과 거즈 위의 글자
+val InkSoft = Color(0xFF3F5146)
+val Coral = Color(0xFFC94F3B)           // 펠트 단추와 고른 것
+val CoralPale = Color(0xFFF7D9CC)
+val Gauze = Color(0xFFFBF5E8)           // 손수건 판
+val GauzeShade = Color(0xFFEFE6D3)
+val Pea = Color(0xFF5E7D4F)
+val PeaPale = Color(0xFFDDE7CF)
+val Mustard = Color(0xFFD99A2B)
+val MustardPale = Color(0xFFF7E6BE)
+val Hem = Color(0xFFD8CBB2)             // 단과 선
 
-val CozyBrownText = Color(0xFF5D4037)         // cocoa brown text
-val SoftMutedText = Color(0xFF8D6E63)
-val OutlineWarm = Color(0xFFEFE5E0)
-
-// Dark look: only when the parent picks it in 설정 (or follows a dark system theme).
-val NightSkyDarkPrimary = Color(0xFFFFB3C1)
-val NightSkyDarkBackground = Color(0xFF2A211F)
-val NightSkyDarkSurface = Color(0xFF352B28)
-val NightPeachContainer = Color(0xFF5A3A40)
-val NightSandContainer = Color(0xFF4A3A35)
-val NightVariant = Color(0xFF41352F)
-val NightSkyOutline = Color(0xFF5A4A45)
-val NightText = Color(0xFFF7ECE8)
+// 밤: 수유등을 켠 이불 위
+val Cream = Color(0xFFFAEFE0)
+val CreamSoft = Color(0xFFD5C4AE)
+val CoralLamp = Color(0xFFF09A80)
+val CoralDim = Color(0xFF6A3D32)
+val GauzeDim = Color(0xFF473C35)
+val GauzeDimmer = Color(0xFF392F2A)
+val PeaLamp = Color(0xFFB9CFA0)
+val PeaDim = Color(0xFF47523B)
+val MustardLamp = Color(0xFFEFC06A)
+val MustardDim = Color(0xFF5D4A28)
+val HemDim = Color(0xFF6B5C4F)
+val Dark = Color(0xFF2A221F)

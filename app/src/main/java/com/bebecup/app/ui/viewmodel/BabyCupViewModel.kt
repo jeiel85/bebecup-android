@@ -220,6 +220,9 @@ class BabyCupViewModel(
         private set
     var aiProgressStep by mutableStateOf("")
         private set
+    /** 지금 살펴보는 사진. 진행 화면이 이불 위에 놓아 보여 준다. */
+    var aiLookingAt by mutableStateOf<String?>(null)
+        private set
     var aiAnalyzedCount by mutableStateOf(0)
         private set
     var aiTotalCount by mutableStateOf(0)
@@ -257,6 +260,10 @@ class BabyCupViewModel(
     var currentRoundName by mutableStateOf("")
         private set
     var currentMatchLabel by mutableStateOf("")
+        private set
+
+    /** The whole bracket, for laying out the waiting and winning photos. Keeps its last state once there is a champion. */
+    var bracket by mutableStateOf<TournamentEngine.Snapshot<BabyPhoto>?>(null)
         private set
 
     /** AI #1 among the photos in this tournament; null for hand-picked brackets. */
@@ -706,6 +713,7 @@ class BabyCupViewModel(
             aiScanFailed = false
             aiFaceModelMissing = false
             aiFaceModelProgress = null
+            aiLookingAt = null
             aiAnalyzedCount = 0
             aiTotalCount = 0
             aiRejectedCount = 0
@@ -753,7 +761,8 @@ class BabyCupViewModel(
                 analyzePhotoQuality(
                     photos = photos,
                     sleepingModeEnabled = aiSleepingModeEnabled,
-                    nowMillis = System.currentTimeMillis()
+                    nowMillis = System.currentTimeMillis(),
+                    onLook = { aiLookingAt = it.uriString }
                 ) { done, total ->
                     aiAnalyzedCount = done
                     aiTotalCount = total
@@ -1097,6 +1106,7 @@ class BabyCupViewModel(
 
     private fun syncMatchState(e: TournamentEngine<BabyPhoto>) {
         currentMatch = e.currentMatch
+        e.snapshot()?.let { bracket = it }
         currentRoundName = TournamentEngine.roundLabel(e.roundSize)
         currentMatchLabel = if (e.matchesInRound > 1) "${e.currentMatchNumber + 1} / ${e.matchesInRound}" else ""
     }

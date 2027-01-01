@@ -12,6 +12,7 @@ import com.bebecup.app.data.ai.PhotoAnalysisEntity
  * skipped for already-analyzed photos (spec §4.2 — "re-scanning does not
  * reprocess unchanged images"). Local-only.
  *
+ * @param onLook optional callback with the photo about to be analyzed, so the screen can show it.
  * @param onProgress optional callback (analyzed, total) for UI progress.
  * @return number of photos newly analyzed.
  */
@@ -23,6 +24,7 @@ class AnalyzePhotoQualityUseCase(
         photos: List<BabyPhoto>,
         sleepingModeEnabled: Boolean,
         nowMillis: Long,
+        onLook: ((BabyPhoto) -> Unit)? = null,
         onProgress: ((analyzed: Int, total: Int) -> Unit)? = null
     ): Int {
         val alreadyAnalyzed = aiRepository
@@ -32,6 +34,7 @@ class AnalyzePhotoQualityUseCase(
 
         var done = 0
         for (photo in pending) {
+            onLook?.invoke(photo)
             // A single undecodable/locked image must not abort the whole scan.
             val analysis = try {
                 analyzer.analyze(

@@ -151,7 +151,7 @@ class MonthlyCupFlowTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("cup_title_$again").assertTextContains("2026년 10월의 사진", substring = true)
-        compose.onNodeWithTag("cup_title_$first").assertTextContains("👑 4강 우승")
+        compose.onNodeWithTag("cup_title_$first").assertTextContains("4강 우승")
         // Still decided: no home card for last month.
         assertEquals(null, viewModel.pendingMonthlyCup(emptyList(), runBlocking { dao.getAllTournaments().first() }))
     }
@@ -171,7 +171,7 @@ class MonthlyCupFlowTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("cup_title_$harin").assertTextContains("2026년 10월의 하린 사진", substring = true)
-        compose.onNodeWithTag("cup_title_$family").assertTextContains("👑 4강 우승")
+        compose.onNodeWithTag("cup_title_$family").assertTextContains("4강 우승")
     }
 
     @Test

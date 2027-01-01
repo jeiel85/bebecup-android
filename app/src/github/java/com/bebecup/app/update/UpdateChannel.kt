@@ -4,9 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,13 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.bebecup.app.BuildConfig
-import com.bebecup.app.ui.ai.ToggleRow
+import com.bebecup.app.ui.kit.Caption
+import com.bebecup.app.ui.kit.ToggleRow
 
 /**
  * GitHub (standalone) build: no store installs updates, so the app checks the
@@ -131,13 +127,7 @@ object UpdateChannel {
                     "처음 한 번은 Android가 설치를 확인해 달라고 할 수 있어요."
             else -> "12시간마다 GitHub를 확인하고 새 버전이 나오면 한 번 알려 드려요."
         } + if (backgroundCheck && !notificationsOn) " 알림이 꺼져 있어서 홈 화면 배너로만 알려요." else ""
-        Text(
-            line,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
+        Caption(line)
         // What the background check and install did while nobody was looking (otherwise only in logcat).
         val now = System.currentTimeMillis()
         val failing = if (backgroundCheck) AutoUpdatePolicy.checkFailingLine(prefs.checkFailingSince, now) else null
@@ -145,15 +135,7 @@ object UpdateChannel {
             AutoUpdatePolicy.autoInstallLine(prefs.lastAutoInstallAt, prefs.lastAutoInstallVersion, prefs.lastAutoInstallResult)
         } else null
         listOfNotNull(failing, lastInstall).forEach {
-            Text(
-                it,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                    .testTag(if (it === failing) "settings_update_check_failing" else "settings_auto_install_result")
-            )
+            Caption(it, Modifier.testTag(if (it === failing) "settings_update_check_failing" else "settings_auto_install_result"))
         }
     }
 

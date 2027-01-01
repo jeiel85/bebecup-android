@@ -118,8 +118,14 @@ class JourneyFlowTest {
         // A fast double tap on match 1 must count once and must not also
         // decide match 2 (taps are ignored until a new pair has settled).
         compose.mainClock.advanceTimeBy(VOTE_SETTLE_MS)
+        // The clock is stopped meanwhile: the photos now move for a while after a vote, and
+        // waiting for that animation between the taps would make the double tap a slow one.
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("vote_left_candidate").performClick()
         compose.onNodeWithTag("vote_left_candidate").performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("vote_left_candidate").performClick() // match 2 is on screen, still settling
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals("준결승 (4강)", viewModel.currentRoundName)
         assertEquals("2 / 2", viewModel.currentMatchLabel)

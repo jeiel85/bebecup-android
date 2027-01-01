@@ -1,0 +1,132 @@
+package com.bebecup.app
+
+import android.content.Context
+import android.os.Looper
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.bebecup.app.data.AppDatabase
+import com.bebecup.app.data.BabyPhoto
+import com.bebecup.app.data.TournamentRecord
+import com.bebecup.app.data.ai.PhotoAnalysisEntity
+import com.bebecup.app.data.children.ChildEntity
+import com.bebecup.app.domain.model.ShortlistItem
+import com.bebecup.app.ui.theme.MyApplicationTheme
+import com.bebecup.app.ui.viewmodel.BabyCupViewModel
+import com.bebecup.app.ui.viewmodel.UiScreen
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * 그림이 있는 사진으로 모든 화면을 낮과 밤에 한 번씩 그려 본다. 사진은 누가 봐도 그림인 삽화다(src/test/resources/baby).
+ * -Proborazzi.test.record=true로 돌리면 build/outputs/roborazzi/gallery_*.png가 남는다.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [34])
+class ScreenGalleryTest {
+    @get:Rule val compose = createComposeRule()
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private lateinit var viewModel: BabyCupViewModel
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @After
+    fun tearDown() { Thread { AppDatabase.getDatabase(context).clearAllTables() }.apply { start(); join() } }
+
+    private fun photos(): List<Int> = runBlocking {
+        val dao = AppDatabase.getDatabase(context).babyPhotoDao()
+        val ids = (1..12).map { i ->
+            val file = File(context.cacheDir, "baby$i.jpg"); javaClass.getResourceAsStream("/baby/baby%02d.jpg".format(i))!!.use { s -> file.outputStream().use(s::copyTo) }
+            dao.insertPhoto(BabyPhoto(uriString = "file:///" + file.path.replace('\\', '/').trimStart('/'), title = "사진 $i", description = "", takenDate = "2026-%02d-1%d".format(12 - i % 4, i % 9))).toInt()
+        }
+        dao.markBest(ids, 1_000L); ids
+    }
+
+    /** Room answers on its own threads, then the view model continues on the main looper. */
+    private fun waitOnRoom(condition: () -> Boolean) {
+        repeat(4_000) { shadowOf(Looper.getMainLooper()).idle(); if (condition()) return; Thread.sleep(10) }
+        throw AssertionError("condition never became true")
+    }
+
+    private fun shot(name: String) {
+        repeat(6) { Thread.sleep(120); compose.mainClock.advanceTimeBy(400); compose.waitForIdle() }
+        compose.onRoot().captureRoboImage(filePath = "build/outputs/roborazzi/gallery_$name.png")
+    }
+
+    private fun start(dark: Boolean, kept: Boolean = true) {
+        // 사진을 먼저 담아 두고 앱을 켠다(켜는 도중에 담으면 첫 시험에서 목록이 늦게 온다).
+        if (kept) { photos(); runBlocking { AppDatabase.getDatabase(context).childrenDao().insertChild(ChildEntity(name = "하린", birthDate = "2026-02-03", createdAtMillis = 1L)) } }
+        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext()); if (kept) viewModel.completeOnboarding()
+        compose.setContent { MyApplicationTheme(dark) { MainContentScreen(viewModel) } }
+        if (kept) waitOnRoom { viewModel.childrenLoaded && viewModel.children.isNotEmpty() && viewModel.bestPhotos.value.size == 12 }
+    }
+
+    private fun go(screen: UiScreen) { compose.runOnIdle { viewModel.navigateTo(screen) } }
+    private fun tap(tag: String) { compose.onNodeWithTag(tag).performClick() }
+
+    private fun duel(dark: Boolean) {
+        val n = if (dark) "night" else "day"; start(dark)
+        compose.runOnIdle { viewModel.startWorldCup(8, null, null) }; shot("duel_$n")
+        repeat(3) { compose.runOnIdle { viewModel.currentMatch?.let { viewModel.vote(it, it.left) } }; compose.waitForIdle() }; shot("duel_later_$n")
+        compose.onNodeWithTag("vote_left_candidate").assertExists(); check(viewModel.currentScreen is UiScreen.WorldCupPlay)
+        repeat(4) { compose.runOnIdle { viewModel.currentMatch?.let { viewModel.vote(it, it.left) } }; compose.waitForIdle() }
+        waitOnRoom { viewModel.currentScreen is UiScreen.WorldCupWinner }; shot("winner_$n")
+    }
+
+    /** 사진이 쌓인 집의 홈·보관함·월드컵 설정·인화함·기록 */
+    private fun tour(dark: Boolean) {
+        val n = if (dark) "night" else "day"; start(dark); val kept = viewModel.bestPhotos.value
+        runBlocking {
+            val dao = AppDatabase.getDatabase(context).babyPhotoDao(); kept.take(3).forEach { dao.setInPrintCart(it.id, true) }
+            listOf(Triple(kept[1], null, 8), Triple(kept[4], "2026-10", 4), Triple(kept[6], "2026-09", 8)).forEachIndexed { i, (p, month, size) -> dao.insertTournament(TournamentRecord(winnerPhotoId = p.id, winnerTitle = "", winnerUriString = p.uriString, timestamp = 1_790_000_000_000L + i * 3_000_000_000L, totalParticipants = size, tournamentTitle = "", monthKey = month)) }
+        }
+        waitOnRoom { viewModel.tournaments.value.size == 3 && viewModel.printCartPhotos.value.size == 3 }
+        shot("home_$n"); go(UiScreen.BestBox); shot("box_$n"); tap("peek_${kept[0].id}"); shot("peek_$n"); compose.runOnIdle { viewModel.navigateHome() }
+        go(UiScreen.WorldCupSetup); shot("setup_$n"); go(UiScreen.PrintCart); shot("print_$n"); go(UiScreen.TournamentHistoryList); shot("history_$n")
+    }
+
+    /** 맡기기·추천 결과·아이들·설정 */
+    private fun desk(dark: Boolean) {
+        val n = if (dark) "night" else "day"; start(dark); val kept = viewModel.bestPhotos.value
+        go(UiScreen.AiScanSetup); shot("ask_$n"); go(UiScreen.AiScanProgress); shot("progress_$n")
+        compose.runOnIdle {
+            viewModel.showCurationResult(kept.take(6).mapIndexed { i, p ->
+                ShortlistItem(p, PhotoAnalysisEntity(photoId = p.id, analysisVersion = PhotoAnalysisEntity.CURRENT_ANALYSIS_VERSION, blurScore = 0.9f, faceDetected = true, faceCount = 1, faceCenterScore = 0.9f, eyeOpenScore = 0.9f, expressionScore = 0.9f, exposureScore = 0.9f, compositionScore = 0.9f, duplicatePenalty = 0f, overallScore = 94f - i * 5, qualityGrade = "A", rejectReasonsJson = "[]", positiveReasonsJson = "[\"얼굴이 선명하게 보여요\",\"눈을 또렷하게 뜨고 있어요\"]", analyzedAtMillis = 1L))
+            })
+            viewModel.toggleShortlistApproval(kept[1].id)
+        }
+        shot("result_$n"); go(UiScreen.Children); shot("children_$n"); go(UiScreen.Settings); shot("settings_$n")
+    }
+
+    /** 처음 켠 집: 처음 화면 네 쪽과 빈 화면들 */
+    private fun first(dark: Boolean) {
+        val n = if (dark) "night" else "day"; start(dark, kept = false)
+        for (i in 1..3) { shot("first${i}_$n"); tap("onboarding_next_button") }; shot("first4_$n"); tap("onboarding_start_without_nudge_button"); shot("home_empty_$n")
+        go(UiScreen.BestBox); shot("box_empty_$n"); go(UiScreen.PrintCart); shot("print_empty_$n")
+    }
+
+    @Test fun `duel by day`() = duel(false)
+    @Test fun `duel by night`() = duel(true)
+    @Test fun `tour by day`() = tour(false)
+    @Test fun `tour by night`() = tour(true)
+    @Test fun `desk by day`() = desk(false)
+    @Test fun `desk by night`() = desk(true)
+    @Test fun `first by day`() = first(false)
+}
