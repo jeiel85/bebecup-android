@@ -24,6 +24,16 @@ def adb(*a, check=True, raw=False):
     return r.stdout if raw else r.stdout.decode('utf8', 'replace')
 
 
+def settle(seconds=180):
+    """막 켜진 기기는 부팅이 끝났다고 한 뒤에도 저장 공간과 서비스가 잠시 오락가락한다. 모두 세 번 이어서 답할 때까지 기다린다."""
+    end = time.time() + seconds; good = 0
+    while good < 3:
+        if time.time() > end: raise SystemExit(f'기기가 {seconds}초 안에 준비되지 않음')
+        asks = (['shell', 'mkdir', '-p', FOLDER], ['shell', 'pm', 'path', 'android'], ['shell', 'am', 'get-current-user'])
+        ok = all(subprocess.run(ADB + a, capture_output=True, timeout=120).returncode == 0 for a in asks); good = good + 1 if ok else 0; time.sleep(3)
+    print('기기 준비됨', flush=True)
+
+
 def shot(name): (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p', raw=True)); print('그림', name, flush=True)
 
 
@@ -51,9 +61,9 @@ def tap(pattern, seconds=60):
     label, x, y = wait(pattern, seconds)[0]; adb('shell', 'input', 'tap', str(x), str(y)); print('누름', label.replace('\n', ' '), flush=True); return label
 
 
+settle()
 if PKG in adb('shell', 'pm', 'list', 'packages', PKG).replace('package:', '').split(): raise SystemExit('앱이 이미 깔려 있어 멈춤')
 try:
-    adb('shell', 'mkdir', '-p', FOLDER)
     for i, f in enumerate(sorted(ART.glob('*.jpg'))): adb('push', str(f), f'{FOLDER}/{f.name}'); adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', f'file://{FOLDER}/{f.name}')
     adb('install', '-g', str(APK)); adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity')
     wait('건너뛰기'); time.sleep(3); shot('release_1_first'); tap('건너뛰기'); wait('^베스트 골라보기$'); time.sleep(2); shot('release_2_home'); tap('^베스트 골라보기$'); tap('베베컵에게 맡기기'); time.sleep(2); shot('release_3_looking')
