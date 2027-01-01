@@ -35,7 +35,7 @@ def screenshots():
     for loc in LOCALES:
         folder = META / loc / 'images/phoneScreenshots'
         for old in folder.glob('*.png'): old.unlink()
-        for i, n in enumerate(PHONE, 1): Image.open(SHOTS / f'gallery_{n}.png').convert('RGB').quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(folder / f'{i}_{n}.png', optimize=True)
+        for i, n in enumerate(PHONE, 1): Image.open(SHOTS / f'gallery_{n}.png').convert('RGB').resize((1080, 2340), Image.LANCZOS).quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(folder / f'{i}_{n}.png', optimize=True)
         shutil.copyfile(PLAY / 'icon_512.png', META / loc / 'images/icon.png')
 
 
