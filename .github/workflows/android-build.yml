@@ -215,7 +215,10 @@ jobs:
         run: |
           TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$TOOLS/zipalign" -f -p 4 "$(ls app/build/outputs/apk/github/release/*.apk | head -1)" aligned.apk
-          "$TOOLS/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out release-check.apk aligned.apk
+          # AGP puts the debug key under ANDROID_USER_HOME, or XDG_CONFIG_HOME on the hosted runners.
+          KEY="$(ls "${ANDROID_USER_HOME:-/none}/debug.keystore" "${XDG_CONFIG_HOME:-$HOME/.config}/.android/debug.keystore" "$HOME/.android/debug.keystore" 2>/dev/null | head -1 || true)"
+          test -n "$KEY" || { echo "::error::debug.keystore not found"; find "$HOME" -name debug.keystore 2>/dev/null; exit 1; }
+          "$TOOLS/apksigner" sign --ks "$KEY" --ks-pass pass:android --out release-check.apk aligned.apk
 
       - name: Upload the APK for the on-device check
         uses: actions/upload-artifact@v7

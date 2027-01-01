@@ -6,6 +6,7 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLExt
 import android.opengl.GLES30
+import android.os.SystemClock
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -54,6 +55,20 @@ class BlanketOnDeviceTest {
 
     private fun Bitmap.mean(x: Float, y: Float, r: Int = 6): FloatArray { val s = FloatArray(3); var n = 0; for (j in -r..r) for (i in -r..r) { val c = getPixel((x + i).toInt().coerceIn(0, width - 1), (y + j).toInt().coerceIn(0, height - 1)); s[0] += Color.red(c); s[1] += Color.green(c); s[2] += Color.blue(c); n++ }; for (k in 0..2) s[k] /= n.toFloat(); return s }
 
+    /**
+     * 화면의 [from]~[to] 높이에 사진이 올라올 때까지 기다려 그림으로 남긴다. 사진을 읽는 일과 그리는 일이 다른 스레드에서 돌아 `waitForIdle`만으로는 마지막 장을 보장하지 못한다.
+     * 이불은 풀빛이라 붉은 기운이 없고, 삽화는 살빛과 나무 빛이 넓다.
+     */
+    private fun photosLieOn(tag: String, name: String, from: Float, to: Float) {
+        var part = 0f; val end = SystemClock.uptimeMillis() + 15_000; lateinit var shot: Bitmap
+        do {
+            Thread.sleep(300); compose.waitForIdle(); shot = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+            val y = (shot.height * from).toInt(); val rows = (shot.height * (to - from)).toInt(); val px = IntArray(shot.width * rows); shot.getPixels(px, 0, shot.width, 0, y, shot.width, rows)
+            part = px.count { Color.red(it) - Color.green(it) > 25 } / px.size.toFloat()
+        } while (part < 0.04f && SystemClock.uptimeMillis() < end)
+        keep(shot, name); assertTrue("$name: 사진이 보이지 않음($part)", part >= 0.04f)
+    }
+
     @Test
     fun the_shaders_draw_the_quilt_and_both_photos() {
         val w = 720; val h = 1480; val engine = TournamentEngine(listOf(1, 2, 3, 4)); val scene = DuelScene(); scene.resize(w.toFloat(), h.toFloat(), 2f, 180f, 200f); scene.show(engine.snapshot()!!) { "$it" }
@@ -80,13 +95,13 @@ class BlanketOnDeviceTest {
             val ids = (1..4).map { i -> val file = File(context.cacheDir, "cup$i.jpg"); javaClass.getResourceAsStream("/baby/baby%02d.jpg".format(i))!!.use { s -> file.outputStream().use(s::copyTo) }; dao.insertPhoto(BabyPhoto(uriString = "file://${file.path}", title = "$i", description = "", takenDate = "2026-10-0$i")).toInt() }; dao.markBest(ids, 1_000L)
         }
         try {
-            compose.waitUntil(10_000) { vm.bestPhotos.value.size >= 4 }; compose.waitForIdle(); keep(compose.onNodeWithTag("main_scaffold").captureToImage().asAndroidBitmap(), "app_home")
+            compose.waitUntil(10_000) { vm.bestPhotos.value.size >= 4 }; photosLieOn("main_scaffold", "app_home", 0.15f, 0.48f)
             compose.runOnUiThread { vm.startWorldCup(4, null, null) }; compose.waitUntil(10_000) { vm.currentMatch != null }
             for (i in 1..3) {
-                val match = vm.currentMatch!!; Thread.sleep(1_200); compose.waitForIdle(); if (i == 1) keep(compose.onNodeWithTag("world_cup_play_view").captureToImage().asAndroidBitmap(), "app_duel")
+                val match = vm.currentMatch!!; Thread.sleep(1_200); compose.waitForIdle(); if (i == 1) photosLieOn("world_cup_play_view", "app_duel", 0.15f, 0.48f)
                 compose.onNodeWithTag(if (i % 2 == 0) "vote_right_candidate" else "vote_left_candidate").performClick(); compose.waitUntil(10_000) { vm.currentMatch != match }
             }
-            compose.waitUntil(10_000) { vm.currentScreen is UiScreen.WorldCupWinner }; Thread.sleep(1_500); compose.waitForIdle(); keep(compose.onNodeWithTag("world_cup_winner_view").captureToImage().asAndroidBitmap(), "app_winner")
+            compose.waitUntil(10_000) { vm.currentScreen is UiScreen.WorldCupWinner }; photosLieOn("world_cup_winner_view", "app_winner", 0.05f, 0.55f)
         } finally { runBlocking { dao.getKeptPhotos().filter { "cup" in it.uriString }.let { mine -> dao.deletePhotos(mine.map { it.id }) } } }
     }
 }
