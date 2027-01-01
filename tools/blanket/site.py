@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'docs/assets'; 
 art = pathlib.Path(sys.argv[1]); OUT.mkdir(exist_ok=True)
 for n in (1, 2, 3, 4, 6, 7, 8, 9):
     im = Image.open(art / f'baby{n:02d}.png').convert('RGB'); im.thumbnail((720, 720), Image.LANCZOS); im.save(OUT / f'baby{n}.webp', quality=80, method=6)
-for p in ('bunny', 'camera', 'envelope', 'keepbox', 'rosette'):
+for p in ('bunny', 'camera', 'envelope', 'rosette'):
     im = Image.open(RES / f'drawable-nodpi/prop_{p}.webp'); im.thumbnail((420, 420), Image.LANCZOS); im.save(OUT / f'{p}.webp', quality=82, method=6)
 for p in ('quilt', 'gauze', 'felt'): Image.open(BLANKET / f'{p}.webp').save(OUT / f'{p}.webp', quality=74, method=6)
 # 볕: 그늘(어두움)과 볕(밝음)만 남긴 흑백 그림을 곱하기로 얹는다.

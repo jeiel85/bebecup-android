@@ -1,66 +1,59 @@
 <div align="center">
 
+<img src="fastlane/metadata/android/ko-KR/images/featureGraphic/featureGraphic.png" alt="누빔 이불 위에 놓인 아기 사진들. 베베컵, 아기 사진 월드컵" width="820" />
+
 # 베베컵 · Bebecup
 
-직접 고른 아기 사진으로 만드는 **가족 사진 월드컵**
-*A family photo tournament made from baby photos you choose.*
-
-[![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Min SDK](https://img.shields.io/badge/minSdk-24-3DDC84)](app/build.gradle.kts)
-[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/license-Proprietary-lightgrey)](#)
+쌓인 아기 사진에서 베스트를 추리고, 가족이 월드컵으로 한 장을 뽑아 인화까지 이어 주는 Android 앱
+*Find the best of your baby photos, then pick one together.*
 
 [웹사이트](https://jeiel85.github.io/bebecup-android/) ·
+[내려받기](https://github.com/jeiel85/bebecup-android/releases/latest) ·
 [개인정보처리방침](https://jeiel85.github.io/bebecup-android/privacy/) ·
-[릴리즈 가이드](docs/RELEASE.md)
+[변경 기록](CHANGELOG.md)
 
 </div>
 
----
+## 무엇을 하나요
 
-## 무엇을 하나요 · What it does
+1. **쌓이면 알립니다.** 살펴보지 않은 사진이 스무 장을 넘거나 새 달이 되면 알립니다. 사진은 열어 보지 않고 수만 셉니다.
+2. **먼저 추립니다.** 흔들리거나 눈을 감은 사진, 비슷하게 여러 장 찍은 사진을 빼고 후보를 고릅니다. 보관함에 담을지는 부모가 정합니다.
+3. **가족이 뽑습니다.** 두 장씩 겨루는 4강·8강·16강 월드컵으로 한 장을 남깁니다. 아이가 둘 이상이면 얼굴로 나누어 아이별로 열 수 있습니다(선택 기능).
+4. **인화로 이어집니다.** 뽑은 사진의 크기와 장수를 정해 두었다가 원하는 인화 앱이나 사이트로 보냅니다. 베베컵이 사진을 올리거나 주문하지는 않습니다.
 
-베베컵은 부모와 보호자가 **직접 고른 실제 아기 사진**으로 이상형 월드컵을 만들고, 가족이 함께 인화할 사진을 정리하는 Android 앱입니다.
+사진은 기기 안에서만 살펴봅니다. 광고·분석·추적 SDK가 없고, 예시 사진을 보관함에 넣지 않습니다.
 
-- 첫 실행 시 목업·샘플 사진을 넣지 않습니다.
-- 사진은 Android Photo Picker로 사용자가 직접 선택합니다.
-- 선택한 로컬 이미지 URI와 월드컵 기록은 **기기 내부에만** 저장됩니다.
-- 외부 인화 사이트는 사용자가 명시적으로 브라우저를 여는 방식으로만 연결됩니다.
-
-## 핵심 기능
-
-| | |
-| --- | --- |
-| 📷 **사진 후보 관리** | 가족이 직접 고른 아기 사진만 후보로 등록 |
-| 🏆 **이상형 월드컵** | 토너먼트로 최고의 한 장을 뽑는 직관적 UI |
-| 🖼️ **인화 후보 정리** | 우승 사진과 인화 후보를 따로 모아두기 |
-| 🔒 **온디바이스 우선** | 사진은 기기 밖으로 나가지 않음 · 광고·분석·추적 SDK 없음 |
-
-## 스크린샷
+## 화면
 
 <p>
-  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/1_home.png" alt="홈 화면" width="240" />
-  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/2_hall_of_fame.png" alt="명예의 전당" width="240" />
+  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/1_duel_day.png" alt="두 사진이 겨루는 월드컵" width="200" />
+  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/2_home_day.png" alt="첫 화면" width="200" />
+  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/3_result_day.png" alt="추천 후보" width="200" />
+  <img src="fastlane/metadata/android/ko-KR/images/phoneScreenshots/8_duel_later_night.png" alt="어두운 화면의 월드컵" width="200" />
 </p>
 
-## 기술 스택
+화면과 스토어 그림에 나오는 아기는 모두 삽화입니다.
 
-- **언어** Kotlin
-- **UI** Jetpack Compose · Material 3
-- **상태** Lifecycle / ViewModel · Coroutines
-- **저장소** Room (KTX)
-- **이미지** Coil
-- **네트워크** Retrofit · OkHttp · Moshi (외부 인화 사이트 메타 조회용)
-- **테스트** JUnit · Robolectric · Roborazzi (스크린샷 회귀)
-- **빌드** Android Gradle Plugin · KSP · R8 minify + resource shrinking
+## 기술
 
-| 항목 | 값 |
+| 항목 | 내용 |
 | --- | --- |
-| `applicationId` | `com.bebecup.app` |
-| `minSdk` | 24 (Android 7.0) |
-| `targetSdk` | 36 |
-| `versionName` | 0.2.0 |
+| 언어·UI | Kotlin, Jetpack Compose, Material 3 |
+| 사진과 이불 | OpenGL ES 3.0(`TextureView`). 셰이더는 `app/src/main/assets/blanket`, 쓸 수 없는 기기에서는 Compose Canvas로 같은 장면을 그립니다 |
+| 저장 | Room, SharedPreferences |
+| 사진 살펴보기 | Google ML Kit 얼굴 인식, TensorFlow Lite(SFace, 선택 기능) |
+| 백그라운드 | WorkManager |
+| 시험 | JUnit, Robolectric, Roborazzi |
+| `applicationId` | `com.bebecup.app` (시험판은 `.debug`가 붙습니다) |
+| `minSdk` / `targetSdk` | 24 (Android 7.0) / 36 |
+
+버전은 [`app/build.gradle.kts`](app/build.gradle.kts)와 [CHANGELOG.md](CHANGELOG.md)에서 봅니다.
+
+### 이불 위의 장면
+
+- `ui/blanket` — 장면. `DuelScene`(월드컵)과 `LooseScene`(늘어놓은 사진)이 화면 스레드에서 자리와 움직임을 셈하고, 값만 담은 `Frame`을 `BlanketRenderer`에 넘깁니다.
+- `ui/kit` — 천·펠트·나무로 된 단추와 판, 인화 사진.
+- `tools/blanket` — 이불·천·소품·아이콘 그림을 만들고, 앱과 같은 셰이더로 장면을 PC에서 그려 보는 도구(`preview.py`).
 
 ## 빌드
 
@@ -102,7 +95,8 @@ BEBECUP_GITHUB_KEY_PASSWORD=...
 .
 ├── app/                       # Android 앱 모듈 (Compose)
 ├── docs/
-│   ├── index.html             # GitHub Pages 랜딩
+│   ├── index.html             # 소개 페이지(GitHub Pages)
+│   ├── assets/                # 소개 페이지의 그림과 글꼴
 │   ├── privacy/index.html     # 개인정보처리방침 (공개 URL)
 │   ├── RELEASE.md             # 릴리즈 서명/제출 절차
 │   ├── PLAY_CONSOLE_INITIAL_REGISTRATION.md
@@ -110,13 +104,18 @@ BEBECUP_GITHUB_KEY_PASSWORD=...
 ├── fastlane/metadata/android/ # Play Console 메타데이터 (ko-KR, en-US)
 │   ├── ko-KR/ ...
 │   └── en-US/ ...
-├── fastlane/scripts/          # Play Store 그래픽 자산 생성 스크립트
+├── fastlane/scripts/          # Play Store 그림을 만드는 스크립트
+├── tools/blanket/             # 이불·천·소품·아이콘 그림 도구와 셰이더 미리보기
 └── .keystore/                 # 업로드 키스토어 (gitignored)
 ```
 
 ## 개인정보 보호
 
 베베컵은 사진 파일, 사진 URI, 얼굴 인식 결과, 얼굴 특징값, 아이 정보, 위치 정보, 연락처, 계정 정보를 **외부로 전송하지 않습니다**. 아이 얼굴 구분을 켜면 얼굴 구분 모델 파일(약 10MB)을 GitHub 릴리스에서 한 번 받습니다. 얼굴 인식에 쓰는 Google ML Kit은 기능 성능·사용 지표(기기 모델, 앱 버전, 처리 시간 등)를 Google에 보낼 수 있습니다. 자세한 사항은 [개인정보처리방침](https://jeiel85.github.io/bebecup-android/privacy/)에 정리되어 있습니다.
+
+## 글꼴
+
+[SUITE](https://sun.fo/suite/)와 [개구](https://fonts.google.com/specimen/Gaegu)를 씁니다. 둘 다 SIL Open Font License 1.1이며 전문은 `app/src/main/assets/licenses`에 있습니다.
 
 ## 문의
 
@@ -125,4 +124,4 @@ BEBECUP_GITHUB_KEY_PASSWORD=...
 
 ---
 
-<sub>© 2026 Yongeun Park. 모든 권리 보유. 베베컵 · Bebecup is an unaffiliated personal project.</sub>
+<sub>© 2026–2027 Yongeun Park. 모든 권리 보유. 베베컵 · Bebecup is an unaffiliated personal project.</sub>

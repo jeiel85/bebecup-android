@@ -1,198 +1,45 @@
-"""Generate Play Store graphic assets from the adaptive-icon vector design.
+"""스토어 그림을 만든다: 대표 이미지(1024x500), 아이콘 복사, 휴대전화 스크린샷.
 
-Outputs:
-  fastlane/metadata/android/play_store/icon_512.png            (512x512 icon)
-  fastlane/metadata/android/play_store/feature_graphic_1024x500.png
-
-The design mirrors res/drawable/ic_launcher_foreground.xml + ic_launcher_background.xml.
-Reusing the same primitives (face, cheeks, smile, eyes, crown) keeps Play assets
-visually aligned with the launcher icon without any external rasterization tool.
+쓰는 법: python fastlane/scripts/generate_store_assets.py 원본폴더
+  원본폴더   아기 삽화 원본(baby01.png~baby12.png). 실제 아기 사진은 쓰지 않는다.
+먼저 해 둘 것:
+  python tools/blanket/icon.py 원본폴더 .                      아이콘(play_store/icon_512.png)
+  ScreenGalleryTest를 -Proborazzi.test.record=true로 실행      스크린샷(app/build/outputs/roborazzi/gallery_*.png)
+대표 이미지는 앱과 같은 셰이더(tools/blanket/preview.py)로 그린다.
 """
-
-from __future__ import annotations
-
-import math
-from pathlib import Path
-
+import json, pathlib, shutil, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-OUT_DIR = REPO_ROOT / "fastlane" / "metadata" / "android" / "play_store"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+ROOT = pathlib.Path(__file__).resolve().parents[2]; META = ROOT / 'fastlane/metadata/android'; PLAY = META / 'play_store'; SHOTS = ROOT / 'app/build/outputs/roborazzi'; RES = ROOT / 'app/src/main/res'
+LOCALES = {'ko-KR': ('베베컵', '아기 사진 월드컵'), 'en-US': ('Bebecup', 'Baby photo cup')}
+# 스토어에 보이는 차례. 대표 화면이 맨 앞이다.
+PHONE = ['duel_day', 'home_day', 'result_day', 'setup_day', 'winner_day', 'box_day', 'print_day', 'duel_later_night']
 
 
-def lerp(a, b, t):
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+def feature(art):
+    w, h = 2048, 1000; pic = lambda n: str(art / f'baby{n:02d}.png'); prop = lambda n: str(RES / f'drawable-nodpi/prop_{n}.webp')
+    # 자리와 너비는 그림 크기에 대한 비율이다.
+    items = [dict(img=prop('socks'), x=.055, y=.90, w=.13, rot=-14, tall=8, prop=1), dict(img=pic(1), x=.50, y=.60, w=.235, rot=-9, curl=[1, 1, .3, 24], bend=[20, 4]), dict(img=pic(4), x=.885, y=.53, w=.235, rot=8, curl=[-1, 1, .3, 26], bend=[10, 4]), dict(img=pic(7), x=.695, y=.50, w=.27, rot=-3, z=46, bend=[60, 20], tilt=[-16, 10], curl=[1, 1, .2, 16])]
+    with tempfile.TemporaryDirectory() as t:
+        scene, out = pathlib.Path(t) / 's.json', pathlib.Path(t) / 'o.png'; scene.write_text(json.dumps([dict(w=w, h=h, dp=3.3, night=0, t=3, glow=0, items=items)]), encoding='utf8')
+        subprocess.run([sys.executable, str(ROOT / 'tools/blanket/preview.py'), str(scene), str(out)], check=True); base = Image.open(out).convert('RGB').copy()
+    for loc, (name, line) in LOCALES.items():
+        im = base.copy(); big = ImageFont.truetype(str(RES / 'font/suite_extrabold.ttf'), 190 if loc == 'ko-KR' else 168); small = ImageFont.truetype(str(RES / 'font/suite_bold.ttf'), 66); glow = Image.new('L', im.size, 0); g = ImageDraw.Draw(glow)
+        g.text((120, 300), name, 255, big, stroke_width=16); g.text((128, 540), line, 255, small, stroke_width=12); im.paste((247, 250, 228), (0, 0), glow.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(215, int(v * 1.15))))
+        d = ImageDraw.Draw(im); d.text((120, 300), name, (200, 69, 47), big); d.text((128, 540), line, (34, 51, 43), small); im = im.resize((1024, 500), Image.LANCZOS)
+        out = META / loc / 'images/featureGraphic/featureGraphic.png'; im.save(out, optimize=True); print(out)
+        if loc == 'ko-KR': im.save(PLAY / 'feature_graphic_1024x500.png', optimize=True)
 
 
-def gradient_background(size, stops):
-    """Diagonal linear gradient. stops = [(offset, (r,g,b)), ...]"""
-    w, h = size
-    img = Image.new("RGBA", size)
-    px = img.load()
-    diag = math.hypot(w, h)
-    for y in range(h):
-        for x in range(w):
-            t = (x + y) / (w + h - 2) if (w + h) > 2 else 0
-            for i in range(len(stops) - 1):
-                o0, c0 = stops[i]
-                o1, c1 = stops[i + 1]
-                if o0 <= t <= o1:
-                    local = (t - o0) / (o1 - o0) if o1 != o0 else 0
-                    r, g, b = lerp(c0, c1, local)
-                    px[x, y] = (r, g, b, 255)
-                    break
-            else:
-                _, c = stops[-1]
-                px[x, y] = (*c, 255)
-    return img
+def screenshots():
+    for loc in LOCALES:
+        folder = META / loc / 'images/phoneScreenshots'
+        for old in folder.glob('*.png'): old.unlink()
+        for i, n in enumerate(PHONE, 1): Image.open(SHOTS / f'gallery_{n}.png').convert('RGB').quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(folder / f'{i}_{n}.png', optimize=True)
+        shutil.copyfile(PLAY / 'icon_512.png', META / loc / 'images/icon.png')
 
 
-def quad_bezier(p0, p1, p2, steps=64):
-    pts = []
-    for i in range(steps + 1):
-        t = i / steps
-        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
-        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
-        pts.append((x, y))
-    return pts
-
-
-def draw_baby(canvas: Image.Image, cx: float, cy: float, scale: float):
-    """Draw the baby-with-crown design centered at (cx, cy).
-
-    `scale` is the side length of the bounding square; the source viewport is
-    108x108 and the visible mark occupies roughly (12..76 horizontally, 12..72
-    vertically). We map (54, 42) -> (cx, cy) and use scale/108 as unit.
-    """
-
-    def pt(x, y):
-        u = scale / 108.0
-        return (cx + (x - 54) * u, cy + (y - 42) * u)
-
-    def r_px(r):
-        return r * scale / 108.0
-
-    draw = ImageDraw.Draw(canvas, "RGBA")
-
-    # Face — round, slightly creamy.
-    face_cx, face_cy = pt(54, 50)
-    face_r = r_px(22)
-    draw.ellipse(
-        [face_cx - face_r, face_cy - face_r, face_cx + face_r, face_cy + face_r],
-        fill=(255, 240, 224, 255),
-        outline=(255, 220, 200, 255),
-        width=max(1, int(r_px(0.6))),
-    )
-
-    # Cheeks
-    for (cxr, cyr) in [(38, 54), (70, 54)]:
-        ccx, ccy = pt(cxr, cyr)
-        cr = r_px(4)
-        draw.ellipse(
-            [ccx - cr, ccy - cr, ccx + cr, ccy + cr],
-            fill=(255, 166, 158, 235),
-        )
-
-    # Eyes — quadratic curve sampled as polyline.
-    eye_w = max(2, int(r_px(2.5)))
-    eye_color = (112, 76, 56, 255)
-    for (a, b, c) in [((42, 46), (46, 42), (50, 46)),
-                      ((58, 46), (62, 42), (66, 46))]:
-        pts = [pt(*p) for p in quad_bezier(a, b, c, steps=48)]
-        draw.line(pts, fill=eye_color, width=eye_w, joint="curve")
-
-    # Smile
-    smile_w = max(2, int(r_px(2)))
-    smile_pts = [pt(*p) for p in quad_bezier((50, 56), (54, 61), (58, 56), steps=48)]
-    draw.line(smile_pts, fill=eye_color, width=smile_w, joint="curve")
-
-    # Crown body — filled polygon, then outline.
-    crown_pts = [pt(*p) for p in [
-        (44, 28), (40, 16), (49, 21), (54, 12),
-        (59, 21), (68, 16), (64, 28),
-    ]]
-    draw.polygon(crown_pts, fill=(255, 209, 102, 255), outline=(233, 196, 106, 255))
-
-    # Crown gems
-    for (gx, gy) in [(40, 15), (54, 11), (68, 15)]:
-        cxp, cyp = pt(gx, gy)
-        gr = r_px(1.6)
-        draw.ellipse(
-            [cxp - gr, cyp - gr, cxp + gr, cyp + gr],
-            fill=(239, 71, 111, 255),
-        )
-
-
-def load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
-    candidates = [
-        r"C:\Windows\Fonts\malgunbd.ttf" if bold else r"C:\Windows\Fonts\malgun.ttf",
-        r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf",
-    ]
-    for path in candidates:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
-
-
-def make_icon():
-    size = 512
-    stops = [
-        (0.0, (255, 243, 240)),
-        (0.5, (255, 214, 224)),
-        (1.0, (255, 179, 198)),
-    ]
-    bg = gradient_background((size, size), stops)
-    # Soften the gradient a touch so the icon reads as a single warm mark.
-    bg = bg.filter(ImageFilter.GaussianBlur(radius=0.5))
-    draw_baby(bg, cx=size / 2, cy=size / 2 + 14, scale=size * 0.95)
-    out = OUT_DIR / "icon_512.png"
-    bg.convert("RGB").save(out, format="PNG", optimize=True)
-    print(f"icon: {out}")
-
-
-def make_feature_graphic():
-    w, h = 1024, 500
-    stops = [
-        (0.0, (255, 243, 240)),
-        (0.55, (255, 214, 224)),
-        (1.0, (255, 179, 198)),
-    ]
-    bg = gradient_background((w, h), stops)
-
-    # Soft vignette on the right for legibility of text.
-    overlay = Image.new("RGBA", (w, h), (255, 255, 255, 0))
-    ov = ImageDraw.Draw(overlay)
-    ov.rectangle([w * 0.45, 0, w, h], fill=(255, 255, 255, 60))
-    bg = Image.alpha_composite(bg, overlay)
-
-    # Baby on the left.
-    draw_baby(bg, cx=w * 0.20, cy=h * 0.52, scale=380)
-
-    # Title + tagline on the right.
-    draw = ImageDraw.Draw(bg)
-    title = "베베컵"
-    tagline_lines = ["직접 고른 아기 사진으로", "만드는 가족 사진 월드컵"]
-
-    title_font = load_font(100, bold=True)
-    tagline_font = load_font(34, bold=False)
-
-    title_color = (90, 35, 60, 255)
-    tagline_color = (110, 70, 90, 255)
-
-    title_x = int(w * 0.44)
-    title_y = int(h * 0.26)
-    draw.text((title_x, title_y), title, fill=title_color, font=title_font)
-
-    tagline_y = title_y + 130
-    for i, line in enumerate(tagline_lines):
-        draw.text((title_x, tagline_y + i * 46), line, fill=tagline_color, font=tagline_font)
-
-    out = OUT_DIR / "feature_graphic_1024x500.png"
-    bg.convert("RGB").save(out, format="PNG", optimize=True)
-    print(f"feature graphic: {out}")
-
-
-if __name__ == "__main__":
-    make_icon()
-    make_feature_graphic()
+if __name__ == '__main__':
+    art = pathlib.Path(sys.argv[1]); only = sys.argv[2:] or ['feature', 'screenshots']
+    if 'feature' in only: feature(art)
+    if 'screenshots' in only: screenshots()

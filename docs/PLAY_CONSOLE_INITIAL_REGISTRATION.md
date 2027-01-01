@@ -52,12 +52,12 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| 앱 아이콘 | Android launcher icon (`app/src/main/res/mipmap-*`) — adaptive icon + foreground/background vector |
-| 대표 이미지 | [`fastlane/metadata/android/play_store/feature_graphic_1024x500.png`](../fastlane/metadata/android/play_store/feature_graphic_1024x500.png) (1024×500 PNG, 베베컵 마스코트 + 타이틀 + 태그라인) |
-| 휴대전화 스크린샷 | ko-KR: [`1_home.png`](../fastlane/metadata/android/ko-KR/images/phoneScreenshots/1_home.png), [`2_hall_of_fame.png`](../fastlane/metadata/android/ko-KR/images/phoneScreenshots/2_hall_of_fame.png) (1080×2340, Galaxy S24 실기 캡처). en-US 동일 자산을 [`en-US/images/phoneScreenshots/`](../fastlane/metadata/android/en-US/images/phoneScreenshots/)에 복사. |
+| 앱 아이콘 | Android launcher icon (`app/src/main/res/mipmap-*`) — adaptive icon, 그림 전경·이불 배경과 단색 아이콘. `python tools/blanket/icon.py`로 만든다 |
+| 대표 이미지 | [`fastlane/metadata/android/play_store/feature_graphic_1024x500.png`](../fastlane/metadata/android/play_store/feature_graphic_1024x500.png) (1024×500 PNG, 이불 위에 놓인 사진과 앱 이름) |
+| 휴대전화 스크린샷 | [`ko-KR/images/phoneScreenshots/`](../fastlane/metadata/android/ko-KR/images/phoneScreenshots/)의 여덟 장(1080×2340). `ScreenGalleryTest`가 삽화로 찍은 앱 화면이다. en-US도 같은 그림을 쓴다. |
 | 7인치/10인치 태블릿 스크린샷 | 별도 제출 없음 — 휴대전화 폼팩터만 지원. |
 | 아이콘 (512 x 512) | [`fastlane/metadata/android/play_store/icon_512.png`](../fastlane/metadata/android/play_store/icon_512.png) (32-bit PNG, alpha 포함) |
-| 자산 재생성 | `python fastlane/scripts/generate_store_assets.py` — 마스코트 벡터에서 아이콘과 대표 이미지를 동일 디자인으로 재생성한다. |
+| 자산 재생성 | `python fastlane/scripts/generate_store_assets.py 원본폴더` — 앱과 같은 셰이더로 대표 이미지를 그리고, 갤러리 시험이 찍은 화면과 아이콘을 두 로케일에 넣는다. |
 
 ## 릴리즈 업로드
 

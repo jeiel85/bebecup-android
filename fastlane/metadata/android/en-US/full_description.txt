@@ -1,16 +1,27 @@
-Bebecup is an on-device baby-photo curation app. From the many near-identical shots piling up in your gallery, it quietly trims the blurry and closed-eye ones, finds this week's best moments, and turns them into a short shortlist for parents to confirm. The final choice always belongs to you — and your picks flow straight into a family photo tournament.
+Baby photos pile up quickly, and there is rarely time to go through them. Bebecup picks out the good candidates, then lets your family choose between two photos at a time until one is left.
 
-Key features
-- AI picks: recent photos are analyzed on-device to suggest the best candidates
-- Blur, face, eye, and expression analysis with simple, friendly reasons
-- Near-duplicate (burst) photos are reduced to one representative shot
-- Parent approval: keep, exclude, or re-add any AI suggestion
-- Family tournament: crown the single best photo from your shortlist
-- Organize winners for printing and hand off to an external print site
+Your photos lie on a sunlit quilt like printed photographs. Tap the one you prefer and it lifts off the quilt, or push the other one away.
 
-Privacy
-- All photo analysis runs on-device; photos are never uploaded to a server.
-- No ads or tracking SDKs.
-- Excluded photos are never deleted, and analysis data can be wiped anytime in Settings.
+CANDIDATES FIRST
+• Leaves out blurry and closed-eye shots from your recent photos
+• Suggests one photo from a burst of similar ones
+• Tells you why each photo was suggested. You decide what to keep
+• Photos that are left out are never deleted
 
-Many apps edit photos. Bebecup focuses on helping parents quickly choose the single best baby photo from hundreds of similar memories.
+CHOOSE TOGETHER
+• Photo cups of 4, 8 or 16
+• Press and hold to see a photo large
+• At the start of each month, pick the photo of last month
+• With more than one child, photos can be sorted by face so each child has their own cup (optional)
+
+ON TO PRINTING
+• Collect the winners, with a size and number of copies for each
+• Send them all at once to the print app or site you use. Bebecup does not upload or order anything for you
+
+PHOTOS ARE LOOKED AT ON YOUR DEVICE ONLY
+• Photos, face data and child details are not sent anywhere
+• No ads or tracking tools
+• Google ML Kit, used to find faces, may send performance and usage metrics (device model, app version and so on) to Google. These contain no photos
+• Analysis data can be erased in Settings
+
+The app is in Korean. The baby pictures in the store images and the first-run guide are illustrations. Your box and cups use only the photos you choose.
