@@ -148,7 +148,7 @@ class JourneyFlowTest {
         // Stats are written in the background; wait for them instead of
         // assuming one idle pass is enough on a slow CI runner.
         fun photos() = runBlocking { ids.map { AppDatabase.getDatabase(context).babyPhotoDao().getPhotoById(it)!! } }
-        compose.waitUntil(timeoutMillis = 10_000) {
+        waitOnRoom {
             photos().let { p -> p.sumOf { it.matchesCount } == 3 && p.sumOf { it.winsCount } == 1 }
         }
         val photos = photos()
@@ -163,7 +163,7 @@ class JourneyFlowTest {
         // The share button only exists once the cart Flow emits the winner, and
         // addToPrintCart writes to Room in the background - one idle pass is not
         // enough on a slow CI runner (failed intermittently on main, #31).
-        compose.waitUntil(timeoutMillis = 10_000) {
+        waitOnRoom {
             compose.onAllNodesWithTag("share_print_button").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("share_print_button").assertIsDisplayed()
@@ -174,7 +174,7 @@ class JourneyFlowTest {
     @Test
     fun `a fast double tap does not decide the final when the photo keeps its side`() {
         viewModel.completeOnboarding(); seedBestPhotos(4); compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }; compose.waitForIdle()
-        compose.waitUntil(10_000) { viewModel.bestPhotos.value.size == 4 }; compose.runOnIdle { viewModel.startWorldCup(4, null, null) }; compose.waitForIdle(); compose.runOnIdle { viewModel.currentMatch!!.let { viewModel.vote(it, it.left) } }; compose.waitForIdle()
+        waitOnRoom { viewModel.bestPhotos.value.size == 4 }; compose.runOnIdle { viewModel.startWorldCup(4, null, null) }; compose.waitForIdle(); compose.runOnIdle { viewModel.currentMatch!!.let { viewModel.vote(it, it.left) } }; compose.waitForIdle()
         val kept = viewModel.currentMatch!!.right.id; compose.mainClock.advanceTimeBy(VOTE_SETTLE_MS); compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.mainClock.autoAdvance = true; compose.waitForIdle()
         assertEquals("결승전이 남아 있어야 한다", kept, viewModel.currentMatch?.right?.id)

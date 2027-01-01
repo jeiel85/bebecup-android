@@ -28,3 +28,16 @@ class TestViewModels : ExternalResource() {
         shadowOf(Looper.getMainLooper()).idle()
     }
 }
+
+/**
+ * Room은 자기 스레드에서 답하고 뷰모델은 그 답을 메인 스레드에서 받는다. 시험도 메인 스레드에서 도니 기다리는 동안 그 줄을 직접 돌려야 한다.
+ * `ComposeTestRule.waitUntil`은 돌리지 않아서, 답이 조금만 늦으면 시간만 보내고 실패한다.
+ */
+fun waitOnRoom(seconds: Int = 30, condition: () -> Boolean) {
+    repeat(seconds * 100) {
+        shadowOf(Looper.getMainLooper()).idle()
+        if (condition()) return
+        Thread.sleep(10)
+    }
+    throw AssertionError("${seconds}초를 기다려도 조건이 맞지 않음")
+}

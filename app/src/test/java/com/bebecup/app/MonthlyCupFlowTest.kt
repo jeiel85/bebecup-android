@@ -113,7 +113,7 @@ class MonthlyCupFlowTest {
         assertEquals(lastMonth, winner.monthKey)
         compose.onNodeWithTag("winner_title").assertTextContains("${viewModel.monthLabel(lastMonth)}의 사진!")
 
-        compose.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.getMonthlyCups() }.map { it.monthKey } == listOf(lastMonth) }
+        waitOnRoom { runBlocking { dao.getMonthlyCups() }.map { it.monthKey } == listOf(lastMonth) }
 
         // Played: the home card is gone.
         compose.runOnIdle { viewModel.navigateHome() }
@@ -167,7 +167,7 @@ class MonthlyCupFlowTest {
         val family = runBlocking { dao.insertTournament(cup(at = 1_000L, childId = null)) }.toInt()
         val harin = runBlocking { dao.insertTournament(cup(at = 2_000L, childId = child)) }.toInt()
         showHome()
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 1 }
+        waitOnRoom { viewModel.children.size == 1 }
         compose.runOnIdle { viewModel.navigateTo(UiScreen.TournamentHistoryList) }
         compose.waitForIdle()
 

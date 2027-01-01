@@ -1,7 +1,6 @@
 package com.bebecup.app
 
 import android.content.Context
-import android.os.Looper
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -27,7 +26,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -60,12 +58,6 @@ class ScreenGalleryTest {
             dao.insertPhoto(BabyPhoto(uriString = "file:///" + file.path.replace('\\', '/').trimStart('/'), title = "사진 $i", description = "", takenDate = "2026-%02d-1%d".format(12 - i % 4, i % 9))).toInt()
         }
         dao.markBest(ids, 1_000L); ids
-    }
-
-    /** Room answers on its own threads, then the view model continues on the main looper. */
-    private fun waitOnRoom(condition: () -> Boolean) {
-        repeat(4_000) { shadowOf(Looper.getMainLooper()).idle(); if (condition()) return; Thread.sleep(10) }
-        throw AssertionError("condition never became true")
     }
 
     private fun shot(name: String) {

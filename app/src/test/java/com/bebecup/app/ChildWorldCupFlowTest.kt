@@ -1,7 +1,6 @@
 package com.bebecup.app
 
 import android.content.Context
-import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,7 +29,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Two children: siblings never share a cup; each one's draws only their own photos and is recorded as theirs. */
@@ -93,16 +91,6 @@ class ChildWorldCupFlowTest {
         return seen
     }
 
-    /** Room answers on its own threads, then the view model continues on the main looper. */
-    private fun waitOnRoom(condition: () -> Boolean) {
-        repeat(500) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("condition never became true")
-    }
-
     private fun recordedCups() = runBlocking { db.babyPhotoDao().getAllTournaments().first() }
 
     @Test
@@ -112,7 +100,7 @@ class ChildWorldCupFlowTest {
         val harinPhotos = setOf(ids[0], ids[1], ids[4])
 
         compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 2 && viewModel.photoChildren.size == 5 }
+        waitOnRoom { viewModel.children.size == 2 && viewModel.photoChildren.size == 5 }
         compose.runOnIdle { viewModel.openWorldCup() }
         compose.waitForIdle()
 
@@ -136,7 +124,7 @@ class ChildWorldCupFlowTest {
         val seen = playThrough()
         assertTrue("$seen ⊄ $harinPhotos", harinPhotos.containsAll(seen))
 
-        compose.waitUntil(timeoutMillis = 10_000) { recordedCups().isNotEmpty() }
+        waitOnRoom { recordedCups().isNotEmpty() }
         val record = recordedCups().single()
         assertEquals("하린 이상형 월드컵", record.tournamentTitle)
         assertEquals(harin, record.childId)
@@ -148,7 +136,7 @@ class ChildWorldCupFlowTest {
         seed(listOf(), listOf(), listOf(), listOf())
 
         compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 2 && viewModel.bestPhotos.value.size == 4 }
+        waitOnRoom { viewModel.children.size == 2 && viewModel.bestPhotos.value.size == 4 }
         compose.runOnIdle { viewModel.openWorldCup() }
         compose.waitForIdle()
 
@@ -166,7 +154,7 @@ class ChildWorldCupFlowTest {
         val doyunPhotos = setOf(ids[2], ids[3], ids[4])
 
         compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 2 && viewModel.photoChildren.size == 5 }
+        waitOnRoom { viewModel.children.size == 2 && viewModel.photoChildren.size == 5 }
         val photos = runBlocking { ids.map { db.babyPhotoDao().getPhotoById(it)!! } }
         compose.runOnIdle {
             viewModel.showCurationResult(
@@ -197,7 +185,7 @@ class ChildWorldCupFlowTest {
 
         val seen = playThrough()
         assertTrue("$seen ⊄ $doyunPhotos", doyunPhotos.containsAll(seen))
-        compose.waitUntil(timeoutMillis = 10_000) { recordedCups().isNotEmpty() }
+        waitOnRoom { recordedCups().isNotEmpty() }
         assertEquals(doyun, recordedCups().single().childId)
     }
 
@@ -208,9 +196,9 @@ class ChildWorldCupFlowTest {
         seed(listOf(harin), listOf(harin), listOf(doyun), listOf(doyun), takenDate = { "$lastMonth-0${it + 1}" })
 
         compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 2 && viewModel.photoChildren.size == 4 }
+        waitOnRoom { viewModel.children.size == 2 && viewModel.photoChildren.size == 4 }
         fun due() = viewModel.pendingMonthlyCup(viewModel.bestPhotos.value, recordedCups())
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.bestPhotos.value.size == 4 }
+        waitOnRoom { viewModel.bestPhotos.value.size == 4 }
         assertEquals(harin, due()?.childId)
 
         compose.runOnIdle { viewModel.openWorldCup(lastMonth, harin) }
@@ -219,7 +207,7 @@ class ChildWorldCupFlowTest {
         compose.waitForIdle()
         playThrough()
         compose.onNodeWithTag("winner_title").assertTextContains("${viewModel.monthLabel(lastMonth)}의 하린 사진!")
-        compose.waitUntil(timeoutMillis = 10_000) { recordedCups().isNotEmpty() }
+        waitOnRoom { recordedCups().isNotEmpty() }
         assertEquals(MonthlyCup.Held(lastMonth, harin), recordedCups().single().let { MonthlyCup.Held(it.monthKey!!, it.childId) })
 
         // 하린's month is decided; 도윤's is still waiting, and is where the setup opens for that month.

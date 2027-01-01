@@ -1,7 +1,6 @@
 package com.bebecup.app
 
 import android.content.Context
-import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.bebecup.app.data.AppDatabase
@@ -22,7 +21,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** An unfinished world cup comes back after Android ends the app in the background. */
@@ -53,16 +51,6 @@ class WorldCupRestoreTest {
         ids
     }
 
-    /** Room answers on its own threads, then the view model continues on the main looper. */
-    private fun waitUntil(condition: () -> Boolean) {
-        repeat(200) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        throw AssertionError("condition never became true")
-    }
-
     private fun savedBracket(handle: SavedStateHandle) = TournamentSnapshots.decode(handle.get<IntArray>("tournament"))
 
     @Test
@@ -72,7 +60,7 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to TournamentSnapshots.encode(TournamentEngine.Snapshot(4, ids, listOf(ids[0]), 1, 0))))
 
         val viewModel = models.open(handle)
-        waitUntil { viewModel.currentScreen == UiScreen.WorldCupPlay }
+        waitOnRoom { viewModel.currentScreen == UiScreen.WorldCupPlay }
 
         val match = viewModel.currentMatch!!
         assertEquals(listOf(ids[2], ids[3]), listOf(match.left.id, match.right.id))
@@ -93,7 +81,7 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to TournamentSnapshots.encode(TournamentEngine.Snapshot(2, listOf(ids[0], 999), emptyList(), 0, 0))))
 
         val viewModel = models.open(handle)
-        waitUntil { handle.get<IntArray>("tournament") == null }
+        waitOnRoom { handle.get<IntArray>("tournament") == null }
 
         assertEquals(UiScreen.Dashboard, viewModel.currentScreen)
     }
@@ -113,7 +101,7 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to bracketOf(ids), "tournament_child" to 0L))
 
         val viewModel = models.open(handle)
-        waitUntil { handle.get<IntArray>("tournament") == null }
+        waitOnRoom { handle.get<IntArray>("tournament") == null }
 
         assertEquals(UiScreen.Dashboard, viewModel.currentScreen)
     }
@@ -125,7 +113,7 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to bracketOf(ids), "tournament_child" to children.max() + 100))
 
         val viewModel = models.open(handle)
-        waitUntil { handle.get<IntArray>("tournament") == null }
+        waitOnRoom { handle.get<IntArray>("tournament") == null }
 
         assertEquals(UiScreen.Dashboard, viewModel.currentScreen)
     }
@@ -137,14 +125,14 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to bracketOf(ids), "tournament_child" to children[1]))
 
         val viewModel = models.open(handle)
-        waitUntil { viewModel.currentScreen == UiScreen.WorldCupPlay }
+        waitOnRoom { viewModel.currentScreen == UiScreen.WorldCupPlay }
 
         // The winner is recorded as that child's cup.
         val match = viewModel.currentMatch!!
         viewModel.vote(match, match.left)
         val dao = AppDatabase.getDatabase(context).babyPhotoDao()
         var records = emptyList<com.bebecup.app.data.TournamentRecord>()
-        waitUntil {
+        waitOnRoom {
             records = runBlocking { dao.getAllTournaments().first() }
             records.isNotEmpty()
         }
@@ -159,7 +147,7 @@ class WorldCupRestoreTest {
         val handle = SavedStateHandle(mapOf("tournament" to bracketOf(ids), "tournament_child" to 0L))
 
         val viewModel = models.open(handle)
-        waitUntil { viewModel.currentScreen == UiScreen.WorldCupPlay }
+        waitOnRoom { viewModel.currentScreen == UiScreen.WorldCupPlay }
 
         assertNotNull(viewModel.currentMatch)
     }
