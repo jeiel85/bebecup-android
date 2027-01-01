@@ -44,7 +44,7 @@
 | 사진 살펴보기 | Google ML Kit 얼굴 인식, TensorFlow Lite(SFace, 선택 기능) |
 | 백그라운드 | WorkManager |
 | 시험 | JUnit, Robolectric, Roborazzi |
-| `applicationId` | `com.bebecup.app` (시험판은 `.debug`가 붙습니다) |
+| `applicationId` | `com.bebecup.app` |
 | `minSdk` / `targetSdk` | 24 (Android 7.0) / 36 |
 
 버전은 [`app/build.gradle.kts`](app/build.gradle.kts)와 [CHANGELOG.md](CHANGELOG.md)에서 봅니다.
