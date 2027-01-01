@@ -118,7 +118,7 @@ private fun Candidate(item: ShortlistItem, viewModel: BabyCupViewModel, showName
     Box(Modifier.measured()) {
         GauzePanel(Modifier.padding(start = 46.dp, top = 8.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 142.dp), PaddingValues(start = 104.dp, end = 16.dp, top = 15.dp, bottom = 9.dp), null, 3.dp) {
             val day = CalendarDate.parse(photo.takenDate)?.let { "${it.month}월 ${it.day}일" }; if (day != null) Text(day, style = MaterialTheme.typography.titleSmall)
-            val why = item.aiReason?.takeIf { it.isNotBlank() }?.let(::listOf) ?: item.positiveReasons.ifEmpty { item.rejectReasons }.take(2); for (line in why) Caption(line)
+            for (line in item.why) Caption(line)
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (showNames) PlainButton(if (inside.isEmpty()) "누구예요?" else inside.joinToString(" · ") { it.name }, onWho, Modifier.testTag("who_${photo.id}"), MaterialTheme.colorScheme.primary, MaterialTheme.typography.labelMedium)
                 ClothTag(if (keep) "담기" else "뺐어요", keep, { viewModel.toggleShortlistApproval(photo.id) }, Modifier.testTag("keep_${photo.id}"))

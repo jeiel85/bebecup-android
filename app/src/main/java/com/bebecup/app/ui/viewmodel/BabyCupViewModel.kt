@@ -1238,12 +1238,12 @@ class BabyCupViewModel(
         /** Title of photos the parent added by hand with the Photo Picker. */
         const val PICKED_PHOTO_TITLE = "직접 고른 사진"
 
-        const val STEP_FACE_MODEL = "얼굴 인식 기능을 준비하는 중이에요"
-        const val STEP_SCAN = "베베컵이 최근 사진을 찾는 중이에요"
-        const val STEP_ANALYZE = "베베컵이 흔들림·표정·눈을 살펴보는 중이에요"
-        const val STEP_CLUSTER = "베베컵이 비슷한 사진을 묶는 중이에요"
-        const val STEP_SHORTLIST = "베베컵이 베스트 후보를 정리하는 중이에요"
-        const val STEP_FACE_ID = "베베컵이 누구 얼굴인지 살펴보는 중이에요"
+        const val STEP_FACE_MODEL = "얼굴 인식 기능을 준비하고 있어요"
+        const val STEP_SCAN = "최근 사진을 찾고 있어요"
+        const val STEP_ANALYZE = "흔들림, 표정, 눈을 보고 있어요"
+        const val STEP_CLUSTER = "비슷한 사진을 묶고 있어요"
+        const val STEP_SHORTLIST = "후보를 정리하고 있어요"
+        const val STEP_FACE_ID = "누구 얼굴인지 보고 있어요"
     }
 }
 

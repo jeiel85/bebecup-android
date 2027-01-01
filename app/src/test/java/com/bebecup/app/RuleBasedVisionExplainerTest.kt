@@ -38,4 +38,9 @@ class RuleBasedVisionExplainerTest {
             assertTrue("must not contain harsh word: $it", !result.summaryKo.contains(it))
         }
     }
+
+    @Test
+    fun `every part is a full sentence`() = runBlocking {
+        assertEquals("선명하게 찍혔어요. 얼굴이 가운데에 있어요. 한 번 더 확인해보시면 좋아요.", RuleBasedVisionExplainer().explain("", analysis(score = 40f, blur = 0.9f, eye = 0.2f, expr = 0.2f)).summaryKo)
+    }
 }
