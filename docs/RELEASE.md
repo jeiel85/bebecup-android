@@ -89,7 +89,7 @@ app/build/outputs/apk/github/release/app-github-release.apk    # GitHub Releases
 
 Release 빌드는 R8 minify와 resource shrinking을 사용한다(AGP 9는 R8 full mode). 필요한 keep rule은 `app/proguard-rules.pro`에 최소 범위로 추가하고, 왜 필요한지 주석을 남긴다.
 
-R8 full mode가 ML Kit 컴포넌트 등록 클래스(`FaceRegistrar` 등, 매니페스트 메타데이터로 리플렉션 생성)의 기본 생성자를 지워 v0.7.1~v0.10.0 릴리스 빌드(두 채널 모두)에서 "베베컵에게 맡기기"가 처음부터 실패했다. 디버그 빌드는 축소하지 않아 테스트에 걸리지 않았다. CI는 두 채널의 `mapping/<flavor>Release/seeds.txt`에 세 생성자가 남았는지 확인한다. 리플렉션을 쓰는 라이브러리를 바꾸면 릴리스 빌드를 디버그 키로 다시 서명해 에뮬레이터에서 직접 확인한다.
+R8 full mode가 ML Kit 컴포넌트 등록 클래스(`FaceRegistrar` 등, 매니페스트 메타데이터로 리플렉션 생성)의 기본 생성자를 지워 v0.7.1~v0.10.0 릴리스 빌드(두 채널 모두)에서 "베베컵에게 맡기기"가 처음부터 실패했다. 디버그 빌드는 축소하지 않아 테스트에 걸리지 않았다. CI는 두 채널의 `mapping/<flavor>Release/seeds.txt`에 세 생성자가 남았는지 확인한다. 이어서 `release-on-device` 작업이 `github` 릴리스 APK를 디버그 키로 다시 서명해 에뮬레이터에 설치하고, 저장소의 삽화로 맡기기와 월드컵을 눌러 본다(`scripts/check_release_on_device.py`). `play` 빌드는 얼굴 인식 모델을 Google Play 서비스에서 받으므로 이 점검에 들지 않는다. 리플렉션을 쓰는 라이브러리를 바꾸면 `play` 릴리스 빌드도 기기에서 직접 확인한다.
 
 R8 mapping 파일은 채널마다 다르다(코드가 달라 난독화 결과도 다름):
 
