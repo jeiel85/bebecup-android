@@ -1,57 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) icon: the rabbit looking over an instant photo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Stylized Cute Baby Face with a Crown -->
-    <!-- Round Baby Face -->
     <path
-        android:fillColor="#FFF0E0"
-        android:pathData="M54,72 C66.15,72 76,62.15 76,50 C76,37.85 66.15,28 54,28 C41.85,28 32,37.85 32,50 C32,62.15 41.85,72 54,72 Z" />
-    
-    <!-- Left Rosy Cheek -->
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M43,46C37,37 35,28 39,26C44,24 49,33 50,43C52.6,42.4 55.4,42.4 58,43C59,33 64,24 69,26C73,28 71,37 65,46C67,48.4 68,51 68.2,54H39.8C40,51 41,48.4 43,46ZM47.4,50.6a1.9,1.9 0,1 0,3.8 0a1.9,1.9 0,1 0,-3.8 0ZM56.8,50.6a1.9,1.9 0,1 0,3.8 0a1.9,1.9 0,1 0,-3.8 0Z" />
     <path
-        android:fillColor="#FFA69E"
-        android:pathData="M38,54 A4,4 0 1 1 38,53.9 Z" />
-        
-    <!-- Right Rosy Cheek -->
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M35,57H73a2,2 0,0 1,2 2V84a2,2 0,0 1,-2 2H35a2,2 0,0 1,-2 -2V59a2,2 0,0 1,2 -2ZM37.5,61.5V77H70.5V61.5Z" />
     <path
-        android:fillColor="#FFA69E"
-        android:pathData="M70,54 A4,4 0 1 1 70,53.9 Z" />
-        
-    <!-- Left Eye (Smiling Curve) -->
-    <path
-        android:strokeColor="#704C38"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M42,46 Q46,42 50,46" />
-        
-    <!-- Right Eye (Smiling Curve) -->
-    <path
-        android:strokeColor="#704C38"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M58,46 Q62,42 66,46" />
-        
-    <!-- Happy Smile -->
-    <path
-        android:strokeColor="#704C38"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M50,56 Q54,61 58,56" />
-
-    <!-- Cute mini Crown on Head -->
-    <path
-        android:fillColor="#FFD166"
-        android:strokeColor="#E9C46A"
-        android:strokeWidth="1"
-        android:pathData="M44,28 L40,16 L49,21 L54,12 L59,21 L68,16 L64,28 Z" />
-
-    <!-- Crown Tiny Ruby Gems -->
-    <path
-        android:fillColor="#EF476F"
-        android:pathData="M40,15 A1,1 0 1 1 40,14.9 Z M54,11 A1,1 0 1 1 54,10.9 Z M68,15 A1,1 0 1 1 68,14.9 Z" />
+        android:fillColor="#FF000000"
+        android:pathData="M47.5,67a2,2 0,1 1,4 0a2,2 0,1 1,-4 0ZM56.5,67a2,2 0,1 1,4 0a2,2 0,1 1,-4 0ZM48.6,71.2H59.4C58.6,74.2 56.6,75.6 54,75.6C51.4,75.6 49.4,74.2 48.6,71.2Z" />
 </vector>

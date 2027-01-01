@@ -1,112 +1,83 @@
 package com.bebecup.app.ui.history
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bebecup.app.R
 import com.bebecup.app.data.TournamentRecord
 import com.bebecup.app.domain.monthly.MonthlyCup
-import com.bebecup.app.ui.components.BabyPhotoIllustration
 import com.bebecup.app.ui.components.EmptyState
-import com.bebecup.app.ui.components.ScreenHeader
+import com.bebecup.app.ui.kit.FeltButton
+import com.bebecup.app.ui.kit.PageTitle
+import com.bebecup.app.ui.kit.PhotoPeek
+import com.bebecup.app.ui.kit.PhotoPrint
+import com.bebecup.app.ui.kit.Prop
+import com.bebecup.app.ui.kit.QuiltGround
+import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.crooked
+import com.bebecup.app.ui.kit.onQuilt
+import com.bebecup.app.ui.kit.pagePadding
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 우승 전당: every finished world cup, newest first. */
+/** 우승 사진첩: 끝난 월드컵마다 뽑힌 사진 한 장, 새것부터. 그달의 사진에는 리본을 단다. */
 @Composable
 fun TournamentHistoryListView(viewModel: BabyCupViewModel, tournaments: List<TournamentRecord>) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .testTag("tournament_history_view")
-    ) {
-        ScreenHeader(
-            title = "우승 전당",
-            subtitle = "지금까지 ${tournaments.size}번의 월드컵",
-            onBack = { viewModel.navigateBack() }
-        )
-        if (tournaments.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    illustration = R.drawable.illus_winner,
-                    title = "아직 우승 사진이 없어요",
-                    body = "보관함 사진으로 첫 월드컵을 열어 보세요!"
-                ) {
-                    Button(onClick = { viewModel.openWorldCup() }) { Text("월드컵 열기") }
-                }
+    var held by rememberSaveable { mutableStateOf<Int?>(null) }
+    // A month played twice keeps one "N월의 사진" (per child with siblings): the latest cup.
+    // Without siblings a child's cup and a family cup share the month, as the home card counts it.
+    val perChild = viewModel.cupsPerChild
+    val titleHolders = remember(tournaments, perChild) { MonthlyCup.titleHolders(tournaments, { it.monthKey }, { if (perChild) it.childId else null }, { it.timestamp }).map { it.id }.toSet() }
+    val day = remember { SimpleDateFormat("yyyy년 M월 d일", Locale.KOREA) }
+    // A child's cup names the child (while they are still registered).
+    fun title(cup: TournamentRecord): String {
+        val whose = viewModel.children.firstOrNull { it.id == cup.childId }?.name?.let { "$it " }.orEmpty()
+        return cup.monthKey?.takeIf { cup.id in titleHolders }?.let { "${MonthlyCup.label(it, withYear = true)}의 ${whose}사진" } ?: "$whose${cup.totalParticipants}강 우승"
+    }
+
+    QuiltGround(Modifier.testTag("tournament_history_view")) {
+        LazyVerticalGrid(GridCells.Adaptive(128.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            item("title", span = { GridItemSpan(maxLineSpan) }) { PageTitle("우승 사진첩", { viewModel.navigateBack() }, if (tournaments.isEmpty()) null else "월드컵 ${tournaments.size}번") }
+            if (tournaments.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth(), Alignment.Center) { EmptyState(R.drawable.prop_rosette, "아직 우승 사진이 없어요", "보관함 사진으로 월드컵을 열면 뽑힌 사진이 여기에 모여요.", turn = 8f) { FeltButton("월드컵 열기", { viewModel.openWorldCup() }) } }
             }
-            return@Column
-        }
-        // A month played twice keeps one "N월의 사진" (per child with siblings): the latest cup.
-        // Without siblings a child's cup and a family cup share the month, as the home card counts it.
-        val perChild = viewModel.cupsPerChild
-        val titleHolders = remember(tournaments, perChild) {
-            MonthlyCup.titleHolders(tournaments, { it.monthKey }, { if (perChild) it.childId else null }, { it.timestamp })
-                .map { it.id }.toSet()
-        }
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(tournaments, key = { it.id }) { item ->
-                val date = remember(item.timestamp) {
-                    SimpleDateFormat("yyyy년 M월 d일", Locale.KOREA).format(Date(item.timestamp))
-                }
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BabyPhotoIllustration(item.winnerUriString, Modifier.size(72.dp))
-                        Column(Modifier.padding(start = 14.dp)) {
-                            // A child's cup names the child (while they are still registered).
-                            val whose = viewModel.children.firstOrNull { it.id == item.childId }?.name?.let { "$it " }.orEmpty()
-                            Text(
-                                item.monthKey?.takeIf { item.id in titleHolders }
-                                    ?.let { "👑 ${MonthlyCup.label(it, withYear = true)}의 ${whose}사진 · ${item.totalParticipants}강" }
-                                    ?: "👑 $whose${item.totalParticipants}강 우승",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.testTag("cup_title_${item.id}")
-                            )
-                            Text(
-                                date,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            )
-                        }
+            items(tournaments, key = { it.id }) { cup ->
+                Column(Modifier.testTag("cup_title_${cup.id}").clickable(null, null, onClickLabel = "크게 보기", role = Role.Button) { held = cup.id }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+                    Box {
+                        PhotoPrint(cup.winnerUriString, Modifier.fillMaxWidth(), crooked(cup.id, 3f), 0.92f, lift = 4.dp)
+                        if (cup.id in titleHolders) Prop(R.drawable.prop_rosette, Modifier.align(Alignment.BottomEnd).offset(10.dp, 14.dp).size(62.dp), 9f)
                     }
+                    Text(title(cup), Modifier.padding(top = 12.dp), style = onQuilt(MaterialTheme.typography.titleSmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
+                    QuiltNote(day.format(Date(cup.timestamp)) + if (cup.id in titleHolders) " · ${cup.totalParticipants}강" else "", textAlign = TextAlign.Center)
                 }
             }
         }
+        tournaments.firstOrNull { it.id == held }?.let { PhotoPeek(it.winnerUriString, title(it), { held = null }) }
     }
 }

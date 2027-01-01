@@ -73,8 +73,8 @@ android {
     applicationId = "com.bebecup.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 14
-    versionName = "0.13.0"
+    versionCode = 15
+    versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -83,6 +83,7 @@ android {
   sourceSets {
     getByName("androidTest") {
       assets.directories += "$projectDir/schemas"
+      resources.directories += "$projectDir/src/test/resources" // 기기 시험도 같은 삽화를 쓴다
     }
   }
 

@@ -18,8 +18,8 @@ interface LocalVisionExplainer {
 
 /**
  * Deterministic, dependency-free explainer used when no local VLM is available
- * (the MVP/commercial default). Composes a warm sentence from the grade and the
- * already-computed positive reasons. Never describes the baby harshly (§17).
+ * (the MVP/commercial default). Short full sentences: what was measured, then
+ * what to do with the photo. Never describes the baby harshly (§17).
  */
 class RuleBasedVisionExplainer : LocalVisionExplainer {
 
@@ -29,21 +29,16 @@ class RuleBasedVisionExplainer : LocalVisionExplainer {
     private fun build(analysis: PhotoAnalysisEntity): String {
         val grade = PhotoQualityGrade.fromScore(analysis.overallScore)
         val highlights = mutableListOf<String>()
-        if (analysis.blurScore >= 0.6f) highlights += "선명하고"
-        if (analysis.eyeOpenScore >= 0.6f) highlights += "눈이 또렷하며"
-        if (analysis.expressionScore >= 0.6f) highlights += "표정이 자연스러워"
-        if (analysis.faceCenterScore >= 0.6f && highlights.size < 3) highlights += "얼굴이 중앙에 담겨"
+        if (analysis.blurScore >= 0.6f) highlights += "선명하게 찍혔어요."
+        if (analysis.eyeOpenScore >= 0.6f) highlights += "눈이 또렷해요."
+        if (analysis.expressionScore >= 0.6f) highlights += "표정이 자연스러워요."
+        if (analysis.faceCenterScore >= 0.6f && highlights.size < 3) highlights += "얼굴이 가운데에 있어요."
 
-        val body = if (highlights.isEmpty()) {
-            "전체적인 분위기가 좋아"
-        } else {
-            highlights.joinToString(" ")
+        val close = when {
+            grade.isStronglyRecommended -> "베스트 후보로 추천해요."
+            grade.isBackup -> "함께 담아 두기 좋아요."
+            else -> "한 번 더 확인해보시면 좋아요."
         }
-
-        return when {
-            grade.isStronglyRecommended -> "$body 이번 주 베스트 후보로 추천해요."
-            grade.isBackup -> "$body 백업 후보로 담아두기 좋아요."
-            else -> "$body 한 번 더 확인해보시면 좋아요."
-        }
+        return (highlights + close).joinToString(" ")
     }
 }

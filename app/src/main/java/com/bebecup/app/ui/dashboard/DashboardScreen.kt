@@ -1,35 +1,23 @@
 package com.bebecup.app.ui.dashboard
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,479 +25,156 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bebecup.app.R
 import com.bebecup.app.data.BabyPhoto
 import com.bebecup.app.data.TournamentRecord
-import com.bebecup.app.ui.components.BabyPhotoIllustration
+import com.bebecup.app.ui.blanket.Area
+import com.bebecup.app.ui.blanket.LooseBlanket
+import com.bebecup.app.ui.blanket.Pictures
+import com.bebecup.app.ui.blanket.SceneSpace
+import com.bebecup.app.ui.blanket.Thing
+import com.bebecup.app.ui.blanket.follows
+import com.bebecup.app.ui.blanket.rememberLooseTable
 import com.bebecup.app.ui.components.ChildProfileDialog
-import com.bebecup.app.ui.components.Illustration
+import com.bebecup.app.ui.components.Note
 import com.bebecup.app.ui.components.UpdateBannerContent
 import com.bebecup.app.ui.components.rememberNudgeOptIn
+import com.bebecup.app.ui.kit.FeltButton
+import com.bebecup.app.ui.kit.GauzeButton
+import com.bebecup.app.ui.kit.PhotoPrint
+import com.bebecup.app.ui.kit.Prop
+import com.bebecup.app.ui.kit.QuiltButton
+import com.bebecup.app.ui.kit.QuiltNote
+import com.bebecup.app.ui.kit.QuiltText
+import com.bebecup.app.ui.kit.SmallLabel
+import com.bebecup.app.ui.kit.WoodButton
+import com.bebecup.app.ui.kit.coralInk
+import com.bebecup.app.ui.kit.crooked
+import com.bebecup.app.ui.kit.measured
+import com.bebecup.app.ui.kit.onQuilt
+import com.bebecup.app.ui.kit.pagePadding
 import com.bebecup.app.ui.viewmodel.BabyCupViewModel
 import com.bebecup.app.ui.viewmodel.UiScreen
 import com.bebecup.app.update.UpdateChannel
+import kotlin.math.min
 
 /**
- * Home. Mirrors the app's journey: the top card says how many photos are
- * waiting to be sorted (the nudge), then ① 보관함 ② 월드컵 ③ 인화함.
+ * 홈. 이불 위에 가장 최근에 담은 사진들이 흩어져 있고, 그 아래에 지금 할 일 하나(쌓인 사진 고르기)와
+ * 세 소품 ① 보관함 ② 월드컵 ③ 인화함이 놓여 있다.
  */
 @Composable
-fun DashboardView(
-    viewModel: BabyCupViewModel,
-    bestPhotos: List<BabyPhoto>,
-    printCartPhotos: List<BabyPhoto>,
-    tournaments: List<TournamentRecord>
-) {
-    val updateBanner = UpdateChannel.rememberBanner()
-    var editingProfile by remember { mutableStateOf(false) }
-    val agesToday = viewModel.agesToday()
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("dashboard_view"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        if (updateBanner != null) {
-            item {
-                UpdateBannerContent(
-                    onClick = updateBanner.onOpen,
-                    onDismiss = updateBanner.onDismiss,
-                    title = updateBanner.title,
-                    subtitle = updateBanner.subtitle,
-                )
+fun DashboardView(viewModel: BabyCupViewModel, bestPhotos: List<BabyPhoto>, printCartPhotos: List<BabyPhoto>, tournaments: List<TournamentRecord>) {
+    val updateBanner = UpdateChannel.rememberBanner(); var editingProfile by remember { mutableStateOf(false) }
+    val table = rememberLooseTable(); val newest = bestPhotos.take(3).map { it.uriString }; val tall = heroHeight()
+
+    LooseBlanket(table, newest, things = { hero(newest, it) }) {
+        LazyColumn(Modifier.fillMaxSize().follows(table).testTag("dashboard_view"), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            item(key = "title") { HomeTitle(viewModel.agesToday().takeIf { it.isNotEmpty() }?.joinToString(" · ", prefix = "오늘 ") { (child, age) -> "${child.name} ${age.longLabel}" }) { viewModel.navigateTo(UiScreen.Settings) } }
+            item(key = "hero") { SceneSpace(table, Modifier.fillMaxWidth().height(tall)) { if (!it.startsWith("prop")) viewModel.navigateTo(UiScreen.BestBox) } }
+            item(key = "nudge") { Nudge(viewModel) }
+            item(key = "places") { Places(bestPhotos.size, tournaments.size, printCartPhotos.size, { viewModel.navigateTo(UiScreen.BestBox) }, { viewModel.openWorldCup() }, { viewModel.navigateTo(UiScreen.PrintCart) }) }
+            if (updateBanner != null) item(key = "update") { UpdateBannerContent(updateBanner.onOpen, updateBanner.onDismiss, title = updateBanner.title, subtitle = updateBanner.subtitle) }
+            viewModel.pendingMonthlyCup(bestPhotos, tournaments)?.let { due ->
+                item(key = "monthly_cup") {
+                    val label = viewModel.monthLabel(due.month.key); val whose = viewModel.children.firstOrNull { it.id == due.childId }?.name?.let { "$it " }.orEmpty()
+                    Note("monthly_cup_card", "${label}의 ${whose}월드컵", "${label}에 찍어 보관한 ${whose}사진 ${due.month.photoCount}장 가운데 ${label}의 ${whose}사진을 뽑아요.", "${label} ${whose}월드컵 열기", { viewModel.openWorldCup(due.month.key, due.childId) }, "건너뛰기", { viewModel.skipMonthlyCup(due.month.key) }, "monthly_cup_open", "monthly_cup_skip")
+                }
             }
-        }
-        item {
-            HomeHeader(
-                ageLine = agesToday.takeIf { it.isNotEmpty() }?.joinToString(" · ", prefix = "오늘 ") { (child, age) ->
-                    "${child.name} ${age.longLabel}"
-                },
-                onSettings = { viewModel.navigateTo(UiScreen.Settings) }
-            )
-        }
-        item { NudgeHeroCard(viewModel) }
-        viewModel.pendingMonthlyCup(bestPhotos, tournaments)?.let { due ->
-            item(key = "monthly_cup") {
-                MonthlyCupCard(
-                    label = viewModel.monthLabel(due.month.key),
-                    childName = viewModel.children.firstOrNull { it.id == due.childId }?.name,
-                    photoCount = due.month.photoCount,
-                    onOpen = { viewModel.openWorldCup(due.month.key, due.childId) },
-                    onSkip = { viewModel.skipMonthlyCup(due.month.key) }
-                )
+            if (viewModel.showFaceNamingPrompt) item(key = "face_naming") {
+                Note("face_naming_prompt", "누구인지 알려 주세요", "사진에서 얼굴 ${viewModel.faceGroups.size}명을 찾았어요. 이름을 알려 주면 아이별로 사진을 나눠요.", "알려 주기", { viewModel.navigateTo(UiScreen.Children) }, "나중에", { viewModel.dismissFaceNaming() }, "face_naming_open")
             }
-        }
-        item {
-            JourneyRow(
-                bestCount = bestPhotos.size,
-                cupCount = tournaments.size,
-                printCount = printCartPhotos.size,
-                onBest = { viewModel.navigateTo(UiScreen.BestBox) },
-                onCup = { viewModel.openWorldCup() },
-                onPrint = { viewModel.navigateTo(UiScreen.PrintCart) }
-            )
-        }
-        if (viewModel.showFaceNamingPrompt) {
-            item(key = "face_naming") {
-                FaceNamingCard(
-                    groupCount = viewModel.faceGroups.size,
-                    onOpen = { viewModel.navigateTo(UiScreen.Children) },
-                    onLater = { viewModel.dismissFaceNaming() }
-                )
+            if (viewModel.children.none { it.birthDate.isNotBlank() } && !viewModel.babyProfilePromptDismissed && bestPhotos.isNotEmpty()) item(key = "birthday") {
+                // With several children, each birthday is entered on 우리 아이들.
+                Note("baby_profile_prompt", "아기 생일을 알려 주세요", "사진마다 몇 개월 때인지 적어 드려요. 생일은 이 기기 안에만 저장돼요.", "입력하기", { if (viewModel.children.size >= 2) viewModel.navigateTo(UiScreen.Children) else editingProfile = true }, "다음에", { viewModel.dismissBabyProfilePrompt() }, "baby_profile_prompt_enter")
             }
-        }
-        if (viewModel.children.none { it.birthDate.isNotBlank() } && !viewModel.babyProfilePromptDismissed && bestPhotos.isNotEmpty()) {
-            item {
-                BabyProfilePromptCard(
-                    // With several children, each birthday is entered on 우리 아이들.
-                    onEnter = {
-                        if (viewModel.children.size >= 2) viewModel.navigateTo(UiScreen.Children) else editingProfile = true
-                    },
-                    onLater = { viewModel.dismissBabyProfilePrompt() }
-                )
-            }
-        }
-        item { BestBoxPreview(bestPhotos, onOpen = { viewModel.navigateTo(UiScreen.BestBox) }) }
-        item {
-            FeatureCard(
-                illustration = R.drawable.illus_worldcup,
-                title = if (viewModel.cupsPerChild) "아이별 이상형 월드컵" else "가족 이상형 월드컵",
-                body = if (viewModel.cupsPerChild && bestPhotos.size >= 2) "형제끼리 겨루지 않도록 아이마다 따로, 최고의 한 장을 가족이 함께 뽑아요"
-                else if (bestPhotos.size >= 2) "보관한 사진 ${bestPhotos.size}장 중 최고의 한 장을 가족이 함께 뽑아요"
-                else "보관함에 사진이 2장 이상 모이면 시작할 수 있어요",
-                actionLabel = "월드컵 열기",
-                actionEnabled = bestPhotos.size >= 2,
-                testTag = "goto_worldcup_button",
-                onAction = { viewModel.openWorldCup() }
-            )
-        }
-        item {
-            FeatureCard(
-                illustration = R.drawable.illus_print,
-                title = "인화함 ${printCartPhotos.size}장",
-                body = if (printCartPhotos.isEmpty()) "우승 사진이나 보관함 사진을 담아 두면 나중에 한 번에 인화할 수 있어요"
-                else "담아 둔 사진을 인화 앱이나 사이트로 한 번에 보낼 수 있어요",
-                actionLabel = "인화함 열기",
-                actionEnabled = true,
-                testTag = "goto_print_button",
-                onAction = { viewModel.navigateTo(UiScreen.PrintCart) }
-            )
-        }
-        item {
-            TextButton(
-                onClick = { viewModel.navigateTo(UiScreen.TournamentHistoryList) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("🏆 우승 전당 · 지금까지 ${tournaments.size}번의 월드컵", fontSize = 13.sp)
-            }
+            if (bestPhotos.isNotEmpty()) item(key = "kept") { Kept(viewModel, bestPhotos) }
+            item(key = "history") { QuiltButton(if (tournaments.isEmpty()) "우승 사진첩" else "우승 사진첩 · 월드컵 ${tournaments.size}번", { viewModel.navigateTo(UiScreen.TournamentHistoryList) }) }
         }
     }
-
     if (editingProfile) {
         // One child without a birthday yet: ask for theirs. Otherwise start the first child.
         val child = viewModel.children.singleOrNull()
-        ChildProfileDialog(
-            title = "아이 정보",
-            initialName = child?.name ?: "",
-            initialBirthDate = child?.birthDate ?: "",
-            onSave = { name, birthDate ->
-                if (child != null) viewModel.updateChild(child.id, name, birthDate)
-                else viewModel.addChild(name, birthDate)
-                editingProfile = false
-            },
-            onDismiss = { editingProfile = false }
-        )
+        ChildProfileDialog("아이 정보", child?.name ?: "", child?.birthDate ?: "", onSave = { name, birthDate -> if (child != null) viewModel.updateChild(child.id, name, birthDate) else viewModel.addChild(name, birthDate); editingProfile = false }, onDismiss = { editingProfile = false })
     }
 }
 
-/** 아이 얼굴 구분: faces nobody has named yet. */
 @Composable
-private fun FaceNamingCard(groupCount: Int, onOpen: () -> Unit, onLater: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("face_naming_prompt"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("👶 누구인지 알려 주세요", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "베베컵이 사진에서 얼굴 ${groupCount}명을 찾았어요. 이름을 알려 주시면 아이별로 사진을 나눠 드려요.",
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-            )
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onLater) { Text("나중에") }
-                TextButton(onClick = onOpen, modifier = Modifier.testTag("face_naming_open")) {
-                    Text("알려 주기", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
+private fun heroHeight(): Dp { val c = LocalConfiguration.current; return (c.screenHeightDp * 0.36f).coerceIn(210f, 400f).dp }
+
+/** 최근에 담은 사진 석 장까지와 소품을 흩어 놓는다. 사진이 없으면 소품만 놓는다. */
+private fun hero(photos: List<String>, area: Area): List<Thing> {
+    val w = area.wide; val top = area.top; val tall = area.tall
+    val side = min(w * 0.46f, tall * 0.66f); val mid = w / 2f; val spread = min(w / 2f - side * 0.55f, side * 0.95f)
+    fun prop(name: String, id: Int, x: Float, y: Float, wide: Float, turn: Float, layer: Int) = Thing("prop$name", Pictures.key(id), x, top + tall * y, wide, turn, layer, prop = true)
+    if (photos.isEmpty()) return listOf(
+        prop("camera", R.drawable.prop_camera, mid - spread * 0.95f, 0.33f, side * 0.62f, -14f, 0), prop("bunny", R.drawable.prop_bunny, mid + side * 0.06f, 0.50f, side * 0.74f, 6f, 1),
+        prop("socks", R.drawable.prop_socks, mid + spread * 1.02f, 0.28f, side * 0.48f, 12f, 0), prop("rattle", R.drawable.prop_rattle, mid + spread * 0.98f, 0.80f, side * 0.44f, -20f, 2),
+    )
+    val spots = when (photos.size) { 1 -> listOf(Triple(-0.28f, 0.50f, -4f)); 2 -> listOf(Triple(0.42f, 0.56f, 6f), Triple(-0.58f, 0.44f, -6f)); else -> listOf(Triple(0.05f, 0.56f, 2.5f), Triple(-0.92f, 0.42f, -8f), Triple(0.98f, 0.40f, 8f)) }
+    val prints = photos.mapIndexed { i, uri -> val (x, y, turn) = spots[i]; Thing(uri, uri, mid + spread * x, top + tall * y, side * (if (i == 0) 0.96f else 0.84f), turn, 10 - i) }
+    return if (photos.size == 1) prints + prop("bunny", R.drawable.prop_bunny, mid + spread * 0.85f, 0.52f, side * 0.62f, 14f, 11) else prints + prop("rattle", R.drawable.prop_rattle, mid - spread * (if (photos.size == 2) 0.1f else 0.55f), 0.90f, side * 0.34f, -24f, 12)
 }
 
-/**
- * 이달의 월드컵: last month's saved photos are waiting for their cup — with
- * siblings, [childName]'s photos (each child's card comes in turn).
- */
 @Composable
-private fun MonthlyCupCard(label: String, childName: String?, photoCount: Int, onOpen: () -> Unit, onSkip: () -> Unit) {
-    val whose = childName?.let { "$it " }.orEmpty()
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("monthly_cup_card"),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("🏆 ${label}의 ${whose}월드컵", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    "${label}에 찍어 보관한 ${whose}사진 ${photoCount}장 중 가족이 함께 ${label}의 ${whose}사진을 뽑아요. 우승 사진은 우승 전당에 남아요.",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                )
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = onSkip, modifier = Modifier.testTag("monthly_cup_skip")) { Text("건너뛰기") }
-                    Button(
-                        onClick = onOpen,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.testTag("monthly_cup_open")
-                    ) { Text("${label} ${whose}월드컵 열기", fontWeight = FontWeight.Bold) }
-                }
-            }
+private fun HomeTitle(ages: String?, onSettings: () -> Unit) = Row(Modifier.measured(), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        QuiltText("베베컵", style = MaterialTheme.typography.headlineLarge, color = coralInk)
+        QuiltNote(ages ?: "쌓인 아기 사진에서 베스트만 골라요", Modifier.testTag("home_subtitle"), style = MaterialTheme.typography.titleSmall)
+    }
+    WoodButton(Icons.Default.Settings, "설정", onSettings, Modifier.testTag("goto_settings_button"))
+}
+
+/** 지금 할 일: 쌓인 사진이 몇 장인지와 고르기 단추 */
+@Composable
+private fun Nudge(viewModel: BabyCupViewModel) {
+    val unsorted = viewModel.unsortedCount; val canRead = viewModel.canReadPhotos; val days = viewModel.daysSinceReview(); val optIn = rememberNudgeOptIn(viewModel); val done = canRead && unsorted == 0
+    val title = when { !canRead -> "쌓인 아기 사진,\n먼저 추려 드려요"; unsorted == null -> "최근 사진을\n세고 있어요"; unsorted == 0 -> "모두 정리했어요"; else -> "확인 안 한 사진이\n${unsorted}장 쌓였어요" }
+    val last = days?.let { if (it == 0L) "마지막 정리 오늘" else "마지막 정리 ${it}일 전" }
+    val body = when { !canRead -> "갤러리를 볼 수 있게 허용하면 몇 장이 쌓였는지 알려 드려요. 사진은 기기 밖으로 나가지 않아요."; done && last != null -> "$last · 새 사진이 쌓이면 다시 알려 드려요"; last != null -> last; else -> "최근 2주 동안 찍은 사진이에요" }
+    Column(Modifier.measured().testTag("nudge_hero_card"), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Text(title, style = onQuilt(MaterialTheme.typography.displaySmall), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
+        QuiltNote(body, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        val go = { viewModel.navigateTo(UiScreen.AiScanSetup) }; val wide = Modifier.padding(top = 6.dp).fillMaxWidth().testTag("goto_ai_curation_button")
+        if (done) GauzeButton("다시 골라보기", go, wide) else FeltButton("베스트 골라보기", go, wide)
+        if (!viewModel.nudgeEnabled) Row(verticalAlignment = Alignment.CenterVertically) {
+            QuiltNote(if (optIn.declined.value) "알림 권한이 있어야 알려 드려요" else "사진이 쌓이면 알려 드릴까요?")
+            QuiltButton("알림 켜기", optIn.request, Modifier.testTag("nudge_opt_in_button"), coralInk)
         }
     }
 }
 
 @Composable
-private fun BabyProfilePromptCard(onEnter: () -> Unit, onLater: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("baby_profile_prompt"),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("🎂 아기 생일을 알려 주세요", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "사진마다 몇 개월 때인지 보여 드려요. 생일은 이 기기 안에만 저장돼요.",
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-            )
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onLater) { Text("다음에") }
-                TextButton(onClick = onEnter, modifier = Modifier.testTag("baby_profile_prompt_enter")) {
-                    Text("입력하기", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
+private fun Places(kept: Int, cups: Int, prints: Int, onKept: () -> Unit, onCup: () -> Unit, onPrint: () -> Unit) = Row(Modifier.measured(), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
+    Place(R.drawable.prop_keepbox, "보관함", "${kept}장", -5f, Modifier.weight(1f).testTag("goto_best_box_button"), onKept)
+    Place(R.drawable.prop_rosette, "월드컵", "${cups}번", 4f, Modifier.weight(1f).testTag("goto_worldcup_button"), onCup)
+    Place(R.drawable.prop_envelope, "인화함", "${prints}장", 6f, Modifier.weight(1f).testTag("goto_print_button"), onPrint)
+}
+
+/** 이불에 놓인 소품 하나. 누르면 그곳으로 간다. */
+@Composable
+private fun Place(prop: Int, name: String, count: String, turn: Float, modifier: Modifier, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }; val pressed by touch.collectIsPressedAsState()
+    Column(modifier.graphicsLayer { val k = if (pressed) 0.96f else 1f; scaleX = k; scaleY = k }.clickable(touch, null, role = Role.Button, onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Prop(prop, Modifier.height(122.dp).fillMaxWidth(), turn)
+        SmallLabel(Modifier.padding(top = 10.dp)) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface); Text(count, style = MaterialTheme.typography.labelMedium, color = coralInk) } }
     }
 }
 
+/** 보관함에 담은 사진을 한 줄로 늘어놓는다. */
 @Composable
-private fun HomeHeader(ageLine: String?, onSettings: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                "베베컵",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                ageLine ?: "쌓인 아기 사진, 베스트만 골라 두기",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.testTag("home_subtitle")
-            )
-        }
-        IconButton(
-            onClick = onSettings,
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .testTag("goto_settings_button")
-        ) {
-            Icon(Icons.Default.Settings, contentDescription = "설정")
-        }
+private fun Kept(viewModel: BabyCupViewModel, photos: List<BabyPhoto>) = Column(Modifier.measured(), Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("보관한 사진", Modifier.weight(1f), style = onQuilt(MaterialTheme.typography.titleLarge), color = MaterialTheme.colorScheme.onBackground)
+        QuiltButton("모두 보기", { viewModel.navigateTo(UiScreen.BestBox) }, color = coralInk)
     }
-}
-
-@Composable
-private fun NudgeHeroCard(viewModel: BabyCupViewModel) {
-    val unsorted = viewModel.unsortedCount
-    val canRead = viewModel.canReadPhotos
-    val daysSince = viewModel.daysSinceReview()
-    val optIn = rememberNudgeOptIn(viewModel)
-
-    val allSorted = canRead && unsorted == 0
-    val title = when {
-        !canRead -> "쌓인 아기 사진, 베베컵이 먼저 추려 드릴게요"
-        unsorted == null -> "최근 사진을 세는 중이에요…"
-        unsorted == 0 -> "모두 정리했어요! 🎉"
-        else -> "확인 안 한 사진이 ${unsorted}장 쌓였어요"
-    }
-    val body = when {
-        !canRead -> "갤러리를 볼 수 있게 허용하면 정리 안 한 사진이 몇 장인지 알려드려요. 사진은 기기 밖으로 나가지 않아요."
-        allSorted && daysSince != null -> "마지막 정리 ${if (daysSince == 0L) "오늘" else "${daysSince}일 전"} · 새 사진이 쌓이면 다시 알려드릴게요"
-        daysSince != null -> "마지막 정리 ${if (daysSince == 0L) "오늘" else "${daysSince}일 전"} · 5분이면 베스트를 골라 둘 수 있어요"
-        else -> "최근 2주 사진이에요. 5분이면 베스트를 골라 둘 수 있어요"
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("nudge_hero_card"),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 25.sp)
-                    Text(
-                        body,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                    )
-                }
-                Illustration(
-                    if (allSorted) R.drawable.illus_curate else R.drawable.illus_nudge,
-                    size = 112.dp
-                )
-            }
-            if (allSorted) {
-                OutlinedButton(
-                    onClick = { viewModel.navigateTo(UiScreen.AiScanSetup) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("goto_ai_curation_button"),
-                    shape = RoundedCornerShape(16.dp)
-                ) { Text("그래도 다시 골라보기", fontWeight = FontWeight.Bold) }
-            } else {
-                Button(
-                    onClick = { viewModel.navigateTo(UiScreen.AiScanSetup) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("goto_ai_curation_button"),
-                    shape = RoundedCornerShape(16.dp)
-                ) { Text("지금 베스트 골라보기", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp) }
-            }
-            if (!viewModel.nudgeEnabled) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (optIn.declined.value) "알림 권한이 있어야 알려드릴 수 있어요."
-                        else "사진이 쌓이면 알려드릴까요?",
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                    )
-                    TextButton(onClick = optIn.request, modifier = Modifier.testTag("nudge_opt_in_button")) {
-                        Text("알림 켜기", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun JourneyRow(
-    bestCount: Int,
-    cupCount: Int,
-    printCount: Int,
-    onBest: () -> Unit,
-    onCup: () -> Unit,
-    onPrint: () -> Unit
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        JourneyStep("① 보관함", "${bestCount}장", Modifier.weight(1f), onBest)
-        JourneyStep("② 월드컵", "${cupCount}회", Modifier.weight(1f), onCup)
-        JourneyStep("③ 인화함", "${printCount}장", Modifier.weight(1f), onPrint)
-    }
-}
-
-@Composable
-private fun JourneyStep(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            Text(value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun BestBoxPreview(bestPhotos: List<BabyPhoto>, onOpen: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "베스트 보관함",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onOpen, modifier = Modifier.testTag("goto_best_box_button")) {
-                    Text("전체 보기")
-                }
-            }
-            if (bestPhotos.isEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Illustration(R.drawable.illus_empty, size = 72.dp)
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        "아직 보관한 사진이 없어요. 베베컵 추천에서 고르거나 사진첩에서 직접 담아 보세요.",
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(bestPhotos.take(12), key = { it.id }) { photo ->
-                        BabyPhotoIllustration(
-                            uriString = photo.uriString,
-                            modifier = Modifier
-                                .size(84.dp)
-                                .clickable(onClick = onOpen)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeatureCard(
-    illustration: Int,
-    title: String,
-    body: String,
-    actionLabel: String,
-    actionEnabled: Boolean,
-    testTag: String,
-    onAction: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f), RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Illustration(illustration, size = 88.dp)
-            }
-            Spacer(Modifier.size(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    body,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                )
-                Button(
-                    onClick = onAction,
-                    enabled = actionEnabled,
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Color.LightGray.copy(alpha = 0.4f)),
-                    modifier = Modifier.testTag(testTag)
-                ) { Text(actionLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-            }
-        }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(photos.take(12), key = { _, p -> p.id }) { _, p -> PhotoPrint(p.uriString, Modifier.padding(top = 6.dp, bottom = 14.dp, start = 3.dp, end = 3.dp).width(112.dp).clickable(role = Role.Button) { viewModel.navigateTo(UiScreen.BestBox) }, crooked(p.id), 0.86f, viewModel.ageOf(p)?.shortLabel ?: "") }
     }
 }

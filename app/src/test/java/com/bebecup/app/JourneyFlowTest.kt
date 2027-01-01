@@ -39,7 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [34])
 class JourneyFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var viewModel: BabyCupViewModel
@@ -47,7 +48,7 @@ class JourneyFlowTest {
     @Before
     fun setUp() {
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
     }
 
     @After
@@ -118,8 +119,14 @@ class JourneyFlowTest {
         // A fast double tap on match 1 must count once and must not also
         // decide match 2 (taps are ignored until a new pair has settled).
         compose.mainClock.advanceTimeBy(VOTE_SETTLE_MS)
+        // The clock is stopped meanwhile: the photos now move for a while after a vote, and
+        // waiting for that animation between the taps would make the double tap a slow one.
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("vote_left_candidate").performClick()
         compose.onNodeWithTag("vote_left_candidate").performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("vote_left_candidate").performClick() // match 2 is on screen, still settling
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals("준결승 (4강)", viewModel.currentRoundName)
         assertEquals("2 / 2", viewModel.currentMatchLabel)
@@ -141,7 +148,7 @@ class JourneyFlowTest {
         // Stats are written in the background; wait for them instead of
         // assuming one idle pass is enough on a slow CI runner.
         fun photos() = runBlocking { ids.map { AppDatabase.getDatabase(context).babyPhotoDao().getPhotoById(it)!! } }
-        compose.waitUntil(timeoutMillis = 10_000) {
+        waitOnRoom {
             photos().let { p -> p.sumOf { it.matchesCount } == 3 && p.sumOf { it.winsCount } == 1 }
         }
         val photos = photos()
@@ -156,11 +163,21 @@ class JourneyFlowTest {
         // The share button only exists once the cart Flow emits the winner, and
         // addToPrintCart writes to Room in the background - one idle pass is not
         // enough on a slow CI runner (failed intermittently on main, #31).
-        compose.waitUntil(timeoutMillis = 10_000) {
+        waitOnRoom {
             compose.onAllNodesWithTag("share_print_button").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("share_print_button").assertIsDisplayed()
         capture("09_print_box")
+    }
+
+    /** 둘째 준결승에서 이긴 사진은 결승에서도 같은 쪽에 놓인다. 그래도 빠른 두 번 누르기가 결승까지 정하면 안 된다. */
+    @Test
+    fun `a fast double tap does not decide the final when the photo keeps its side`() {
+        viewModel.completeOnboarding(); seedBestPhotos(4); compose.setContent { MyApplicationTheme { MainContentScreen(viewModel) } }; compose.waitForIdle()
+        waitOnRoom { viewModel.bestPhotos.value.size == 4 }; compose.runOnIdle { viewModel.startWorldCup(4, null, null) }; compose.waitForIdle(); compose.runOnIdle { viewModel.currentMatch!!.let { viewModel.vote(it, it.left) } }; compose.waitForIdle()
+        val kept = viewModel.currentMatch!!.right.id; compose.mainClock.advanceTimeBy(VOTE_SETTLE_MS); compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.onNodeWithTag("vote_right_candidate").performClick(); repeat(3) { compose.mainClock.advanceTimeByFrame() }; compose.mainClock.autoAdvance = true; compose.waitForIdle()
+        assertEquals("결승전이 남아 있어야 한다", kept, viewModel.currentMatch?.right?.id)
     }
 
     @Test

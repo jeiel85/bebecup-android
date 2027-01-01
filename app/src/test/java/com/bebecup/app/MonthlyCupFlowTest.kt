@@ -40,7 +40,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class MonthlyCupFlowTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val models = TestViewModels()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val dao get() = AppDatabase.getDatabase(context).babyPhotoDao()
@@ -55,7 +56,7 @@ class MonthlyCupFlowTest {
     fun setUp() {
         MonthlyCup.clock = { today }
         context.getSharedPreferences("bebecup_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        viewModel = BabyCupViewModel(ApplicationProvider.getApplicationContext())
+        viewModel = models.open()
         viewModel.completeOnboarding()
     }
 
@@ -112,7 +113,7 @@ class MonthlyCupFlowTest {
         assertEquals(lastMonth, winner.monthKey)
         compose.onNodeWithTag("winner_title").assertTextContains("${viewModel.monthLabel(lastMonth)}의 사진!")
 
-        compose.waitUntil(timeoutMillis = 10_000) { runBlocking { dao.getMonthlyCups() }.map { it.monthKey } == listOf(lastMonth) }
+        waitOnRoom { runBlocking { dao.getMonthlyCups() }.map { it.monthKey } == listOf(lastMonth) }
 
         // Played: the home card is gone.
         compose.runOnIdle { viewModel.navigateHome() }
@@ -151,7 +152,7 @@ class MonthlyCupFlowTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("cup_title_$again").assertTextContains("2026년 10월의 사진", substring = true)
-        compose.onNodeWithTag("cup_title_$first").assertTextContains("👑 4강 우승")
+        compose.onNodeWithTag("cup_title_$first").assertTextContains("4강 우승")
         // Still decided: no home card for last month.
         assertEquals(null, viewModel.pendingMonthlyCup(emptyList(), runBlocking { dao.getAllTournaments().first() }))
     }
@@ -166,12 +167,12 @@ class MonthlyCupFlowTest {
         val family = runBlocking { dao.insertTournament(cup(at = 1_000L, childId = null)) }.toInt()
         val harin = runBlocking { dao.insertTournament(cup(at = 2_000L, childId = child)) }.toInt()
         showHome()
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.children.size == 1 }
+        waitOnRoom { viewModel.children.size == 1 }
         compose.runOnIdle { viewModel.navigateTo(UiScreen.TournamentHistoryList) }
         compose.waitForIdle()
 
         compose.onNodeWithTag("cup_title_$harin").assertTextContains("2026년 10월의 하린 사진", substring = true)
-        compose.onNodeWithTag("cup_title_$family").assertTextContains("👑 4강 우승")
+        compose.onNodeWithTag("cup_title_$family").assertTextContains("4강 우승")
     }
 
     @Test

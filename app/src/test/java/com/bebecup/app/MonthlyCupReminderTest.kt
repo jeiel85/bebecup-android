@@ -115,7 +115,7 @@ class MonthlyCupReminderTest {
 
         runWorker()
         val posted = notifications.allNotifications.single()
-        assertEquals("10월의 도윤 월드컵을 열 때예요 🏆", shadowOf(posted).contentTitle)
+        assertEquals("10월의 도윤 월드컵을 열 때예요", shadowOf(posted).contentTitle)
         val open = shadowOf(posted.contentIntent).savedIntent
         assertEquals("2026-10", open.getStringExtra(NudgeNotifier.EXTRA_OPEN_MONTHLY_CUP))
         assertEquals(doyun, open.getLongExtra(NudgeNotifier.EXTRA_MONTHLY_CUP_CHILD, 0L))
